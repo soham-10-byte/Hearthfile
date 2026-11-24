@@ -1,0 +1,379 @@
+import { useState } from "react";
+import { useParams, Link, useNavigate } from "react-router-dom";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowLeft,
+  Calendar,
+  DollarSign,
+  Copy,
+  Check,
+  Edit2,
+  Trash2,
+  FileText,
+  MessageSquare,
+  Sparkles,
+} from "lucide-react";
+import { ApplianceDTO, UpdateApplianceInput } from "@homevault/shared";
+import { apiFetch } from "../../lib/api";
+import { WarrantyBadge } from "../../components/WarrantyBadge";
+import { getCategoryIcon } from "../../components/ApplianceCard";
+import { ApplianceFormModal } from "./ApplianceFormModal";
+
+export function ApplianceDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<"overview" | "documents" | "chat">("overview");
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+
+  const { data, isLoading, error } = useQuery<{ appliance: ApplianceDTO }>({
+    queryKey: ["appliance", id],
+    queryFn: () => apiFetch(`/api/appliances/${id}`),
+    enabled: !!id,
+  });
+
+  const appliance = data?.appliance;
+
+  const updateMutation = useMutation({
+    mutationFn: (updated: UpdateApplianceInput) =>
+      apiFetch(`/api/appliances/${id}`, {
+        method: "PATCH",
+        body: JSON.stringify(updated),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["appliance", id] });
+      queryClient.invalidateQueries({ queryKey: ["appliances"] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () => apiFetch(`/api/appliances/${id}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["appliances"] });
+      navigate("/");
+    },
+  });
+
+  const copyToClipboard = (text: string, fieldName: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedField(fieldName);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
+
+  const handleDelete = () => {
+    if (
+      window.confirm(
+        `Are you sure you want to delete ${appliance?.name}? This will permanently delete all associated documents and history.`
+      )
+    ) {
+      deleteMutation.mutate();
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="max-w-page mx-auto px-4 sm:px-6 py-8">
+        <div className="h-8 w-48 bg-slate-200 dark:bg-slate-800 rounded animate-pulse mb-6" />
+        <div className="h-64 bg-slate-200 dark:bg-slate-800 rounded-xl animate-pulse" />
+      </div>
+    );
+  }
+
+  if (error || !appliance) {
+    return (
+      <div className="max-w-page mx-auto px-4 sm:px-6 py-8 text-center">
+        <h2 className="text-lg font-bold text-text">Appliance not found</h2>
+        <p className="text-xs text-muted mt-1 mb-4">
+          This appliance may have been deleted or does not exist.
+        </p>
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-fg text-xs font-semibold rounded-lg"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to dashboard</span>
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-page mx-auto px-4 sm:px-6 py-8">
+      {/* Back button */}
+      <Link
+        to="/"
+        className="inline-flex items-center gap-1.5 text-xs font-medium text-muted hover:text-text mb-6 transition-colors"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        <span>Back to Appliances</span>
+      </Link>
+
+      {/* Appliance Header Card */}
+      <div className="bg-surface rounded-xl border border-border p-6 shadow-sm mb-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <div className="w-14 h-14 rounded-xl bg-bg border border-border flex items-center justify-center shrink-0">
+              {getCategoryIcon(appliance.category)}
+            </div>
+            <div>
+              <div className="flex items-center gap-3 flex-wrap">
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-text">
+                  {appliance.name}
+                </h1>
+                <WarrantyBadge
+                  status={appliance.warrantyStatus}
+                  daysRemaining={appliance.daysRemaining}
+                />
+              </div>
+              <p className="text-xs text-muted mt-1">
+                {[appliance.brand, appliance.model].filter(Boolean).join(" · ")}
+                {appliance.category && ` · ${appliance.category.replace("_", " ").toUpperCase()}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => setIsEditModalOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted hover:text-text hover:bg-bg transition-colors"
+            >
+              <Edit2 className="w-3.5 h-3.5" />
+              <span>Edit</span>
+            </button>
+            <button
+              onClick={handleDelete}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted hover:text-danger hover:border-danger/30 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Warranty Timeline Bar */}
+        {appliance.warranty.endDate && (
+          <div className="mt-6 pt-6 border-t border-border">
+            <div className="flex items-center justify-between text-xs font-medium mb-2">
+              <span className="text-muted">
+                Purchased {appliance.purchase.date || "Unknown"}
+              </span>
+              <span className="text-text font-bold">
+                {appliance.warrantyStatus === "expired"
+                  ? "Warranty Expired"
+                  : `${appliance.daysRemaining} days left`}
+              </span>
+              <span className="text-muted">
+                Expires {appliance.warranty.endDate}
+              </span>
+            </div>
+            <div className="h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  appliance.warrantyStatus === "expired"
+                    ? "bg-rose-500"
+                    : appliance.warrantyStatus === "expiring_soon"
+                    ? "bg-amber-500"
+                    : "bg-emerald-500"
+                }`}
+                style={{ width: `${appliance.percentElapsed ?? 0}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Tabs */}
+      <div className="flex items-center gap-4 border-b border-border mb-6">
+        <button
+          onClick={() => setActiveTab("overview")}
+          className={`pb-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === "overview"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted hover:text-text"
+          }`}
+        >
+          <Sparkles className="w-4 h-4" />
+          <span>Overview</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("documents")}
+          className={`pb-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === "documents"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted hover:text-text"
+          }`}
+        >
+          <FileText className="w-4 h-4" />
+          <span>Documents & Manuals</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab("chat")}
+          className={`pb-3 text-sm font-semibold border-b-2 transition-colors flex items-center gap-2 ${
+            activeTab === "chat"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted hover:text-text"
+          }`}
+        >
+          <MessageSquare className="w-4 h-4" />
+          <span>Ask Assistant</span>
+        </button>
+      </div>
+
+      {/* Tab Contents */}
+      {activeTab === "overview" && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Key Identifiers */}
+          <div className="bg-surface rounded-xl border border-border p-5 space-y-4">
+            <h3 className="text-xs font-bold text-muted uppercase tracking-wider">
+              Identification
+            </h3>
+
+            <div>
+              <span className="text-xs text-muted block mb-0.5">Model Number</span>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-bg border border-border">
+                <span className="font-mono text-xs font-semibold text-text">
+                  {appliance.model || "Not recorded"}
+                </span>
+                {appliance.model && (
+                  <button
+                    onClick={() => copyToClipboard(appliance.model!, "model")}
+                    className="text-muted hover:text-text transition-colors"
+                  >
+                    {copiedField === "model" ? (
+                      <Check className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <span className="text-xs text-muted block mb-0.5">Serial Number</span>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-bg border border-border">
+                <span className="font-mono text-xs font-semibold text-text">
+                  {appliance.serialNumber || "Not recorded"}
+                </span>
+                {appliance.serialNumber && (
+                  <button
+                    onClick={() => copyToClipboard(appliance.serialNumber!, "serial")}
+                    className="text-muted hover:text-text transition-colors"
+                  >
+                    {copiedField === "serial" ? (
+                      <Check className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div>
+              <span className="text-xs text-muted block mb-0.5">Warranty Terms</span>
+              <p className="text-xs text-text bg-bg p-2.5 rounded-lg border border-border leading-relaxed">
+                {appliance.warranty.terms || "Standard manufacturer warranty applies."}
+              </p>
+            </div>
+          </div>
+
+          {/* Purchase Details */}
+          <div className="bg-surface rounded-xl border border-border p-5 space-y-4">
+            <h3 className="text-xs font-bold text-muted uppercase tracking-wider">
+              Purchase Information
+            </h3>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 rounded-lg bg-bg border border-border">
+                <div className="flex items-center gap-1.5 text-xs text-muted mb-1">
+                  <Calendar className="w-3.5 h-3.5" />
+                  <span>Date</span>
+                </div>
+                <div className="text-xs font-semibold text-text">
+                  {appliance.purchase.date || "Not set"}
+                </div>
+              </div>
+
+              <div className="p-3 rounded-lg bg-bg border border-border">
+                <div className="flex items-center gap-1.5 text-xs text-muted mb-1">
+                  <DollarSign className="w-3.5 h-3.5" />
+                  <span>Amount</span>
+                </div>
+                <div className="text-xs font-semibold text-text">
+                  {appliance.purchase.amount !== null
+                    ? `₹${appliance.purchase.amount.toLocaleString("en-IN")}`
+                    : "Not set"}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <span className="text-xs text-muted block mb-0.5">Seller / Retailer</span>
+              <div className="p-2.5 rounded-lg bg-bg border border-border text-xs font-semibold text-text">
+                {appliance.purchase.seller || "Not set"}
+              </div>
+            </div>
+
+            <div>
+              <span className="text-xs text-muted block mb-0.5">Invoice Number</span>
+              <div className="flex items-center justify-between p-2.5 rounded-lg bg-bg border border-border">
+                <span className="font-mono text-xs font-semibold text-text">
+                  {appliance.purchase.invoiceNumber || "Not recorded"}
+                </span>
+                {appliance.purchase.invoiceNumber && (
+                  <button
+                    onClick={() =>
+                      copyToClipboard(appliance.purchase.invoiceNumber!, "invoice")
+                    }
+                    className="text-muted hover:text-text transition-colors"
+                  >
+                    {copiedField === "invoice" ? (
+                      <Check className="w-4 h-4 text-emerald-600" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "documents" && (
+        <div className="bg-surface rounded-xl border border-border p-8 text-center">
+          <FileText className="w-10 h-10 text-muted mx-auto mb-3" />
+          <h3 className="text-sm font-bold text-text">Document Vault</h3>
+          <p className="text-xs text-muted max-w-sm mx-auto mt-1 mb-4">
+            Upload bills, warranty cards, and appliance manuals. (Implemented in Phase 2 & Phase 4).
+          </p>
+        </div>
+      )}
+
+      {activeTab === "chat" && (
+        <div className="bg-surface rounded-xl border border-border p-8 text-center">
+          <MessageSquare className="w-10 h-10 text-primary mx-auto mb-3" />
+          <h3 className="text-sm font-bold text-text">Appliance Assistant (RAG)</h3>
+          <p className="text-xs text-muted max-w-sm mx-auto mt-1 mb-4">
+            Ask questions grounded strictly in your appliance manual with page citations. (Implemented in Phase 5).
+          </p>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      <ApplianceFormModal
+        isOpen={isEditModalOpen}
+        onClose={() => setIsEditModalOpen(false)}
+        initialData={appliance}
+        onSubmit={async (formData) => {
+          await updateMutation.mutateAsync(formData);
+        }}
+      />
+    </div>
+  );
+}

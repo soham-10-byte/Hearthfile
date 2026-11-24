@@ -27,12 +27,13 @@ export function errorMiddleware(
     return;
   }
 
-  if (err instanceof ZodError) {
+  if (err instanceof ZodError || (typeof err === "object" && err !== null && (err as { name?: string }).name === "ZodError")) {
+    const zodErr = err as ZodError;
     const envelope: ErrorEnvelope = {
       error: {
         code: "VALIDATION_ERROR",
         message: "Invalid request data",
-        details: err.errors,
+        details: zodErr.errors,
         requestId,
       },
     };

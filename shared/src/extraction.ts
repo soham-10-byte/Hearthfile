@@ -1,26 +1,5 @@
 import { z } from "zod";
-
-export const APPLIANCE_CATEGORIES = [
-  "ac",
-  "washing_machine",
-  "refrigerator",
-  "tv",
-  "microwave",
-  "water_purifier",
-  "geyser",
-  "laptop",
-  "phone",
-  "mixer_grinder",
-  "fan",
-  "chimney",
-  "other"
-] as const;
-
-export type ApplianceCategory = (typeof APPLIANCE_CATEGORIES)[number];
-
-export const ApplianceCategorySchema = z.enum(APPLIANCE_CATEGORIES);
-
-export type WarrantyStatus = "unknown" | "active" | "expiring_soon" | "expired";
+import { ApplianceCategorySchema } from "./appliance.js";
 
 export const ExtractionSchema = z.object({
   product: z.object({
