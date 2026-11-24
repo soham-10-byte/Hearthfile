@@ -12,12 +12,26 @@ import {
   FileText,
   MessageSquare,
   Sparkles,
+  Download,
 } from "lucide-react";
-import { ApplianceDTO, UpdateApplianceInput } from "@homevault/shared";
+import { ApplianceDTO, UpdateApplianceInput, DocumentKind } from "@homevault/shared";
 import { apiFetch } from "../../lib/api";
 import { WarrantyBadge } from "../../components/WarrantyBadge";
 import { getCategoryIcon } from "../../components/ApplianceCard";
 import { ApplianceFormModal } from "./ApplianceFormModal";
+import { UploadDropzone } from "../../components/UploadDropzone";
+
+interface DocumentItem {
+  id: string;
+  userId: string;
+  applianceId: string | null;
+  kind: DocumentKind;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  status: string;
+  createdAt: string;
+}
 
 export function ApplianceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -34,7 +48,14 @@ export function ApplianceDetailPage() {
     enabled: !!id,
   });
 
+  const { data: docsData, refetch: refetchDocs } = useQuery<{ documents: DocumentItem[] }>({
+    queryKey: ["documents", id],
+    queryFn: () => apiFetch(`/api/documents?applianceId=${id}`),
+    enabled: !!id,
+  });
+
   const appliance = data?.appliance;
+  const documents = docsData?.documents || [];
 
   const updateMutation = useMutation({
     mutationFn: (updated: UpdateApplianceInput) =>
@@ -53,6 +74,13 @@ export function ApplianceDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["appliances"] });
       navigate("/");
+    },
+  });
+
+  const deleteDocMutation = useMutation({
+    mutationFn: (docId: string) => apiFetch(`/api/documents/${docId}`, { method: "DELETE" }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["documents", id] });
     },
   });
 
@@ -346,12 +374,87 @@ export function ApplianceDetailPage() {
       )}
 
       {activeTab === "documents" && (
-        <div className="bg-surface rounded-xl border border-border p-8 text-center">
-          <FileText className="w-10 h-10 text-muted mx-auto mb-3" />
-          <h3 className="text-sm font-bold text-text">Document Vault</h3>
-          <p className="text-xs text-muted max-w-sm mx-auto mt-1 mb-4">
-            Upload bills, warranty cards, and appliance manuals. (Implemented in Phase 2 & Phase 4).
-          </p>
+        <div className="space-y-6">
+          {/* Upload Dropzone for this appliance */}
+          <div>
+            <h3 className="text-sm font-bold text-text mb-2">Upload Document or Manual</h3>
+            <UploadDropzone
+              applianceId={appliance.id}
+              onUploadSuccess={() => refetchDocs()}
+            />
+          </div>
+
+          {/* Uploaded Documents List */}
+          <div className="bg-surface rounded-xl border border-border p-6">
+            <h3 className="text-sm font-bold text-text mb-4">
+              Stored Documents ({documents.length})
+            </h3>
+
+            {documents.length === 0 ? (
+              <div className="text-center py-8">
+                <FileText className="w-10 h-10 text-muted mx-auto mb-2 opacity-60" />
+                <p className="text-sm font-semibold text-text">No documents attached</p>
+                <p className="text-xs text-muted max-w-sm mx-auto mt-1">
+                  Upload purchase invoices, warranty cards, or manuals above to store them privately.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border/60">
+                {documents.map((doc) => (
+                  <div
+                    key={doc.id}
+                    className="py-3.5 flex items-center justify-between gap-4 first:pt-0 last:pb-0"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-lg bg-bg border border-border flex items-center justify-center shrink-0 text-primary">
+                        <FileText className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-text truncate max-w-md">
+                          {doc.originalName}
+                        </p>
+                        <div className="flex items-center gap-2 mt-0.5 text-xs text-muted">
+                          <span className="capitalize font-medium text-slate-700 dark:text-slate-300">
+                            {doc.kind.replace("_", " ")}
+                          </span>
+                          <span>·</span>
+                          <span>{(doc.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                          <span>·</span>
+                          <span>{doc.createdAt.slice(0, 10)}</span>
+                          <span>·</span>
+                          <span className="px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-[10px] uppercase font-mono">
+                            {doc.status}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a
+                        href={`/api/documents/${doc.id}/file`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted hover:text-primary hover:border-primary/40 transition-colors"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>View</span>
+                      </a>
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`Delete ${doc.originalName}?`)) {
+                            deleteDocMutation.mutate(doc.id);
+                          }
+                        }}
+                        className="p-1.5 rounded-lg border border-border text-muted hover:text-danger hover:border-danger/40 transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 

@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, Filter, ShieldCheck, Clock, AlertTriangle, Layers } from "lucide-react";
+import { Plus, Search, Filter, ShieldCheck, Clock, AlertTriangle, Layers, UploadCloud, X } from "lucide-react";
 import { ApplianceDTO, WarrantyStatus, APPLIANCE_CATEGORIES, CreateApplianceInput } from "@homevault/shared";
 import { apiFetch } from "../../lib/api";
 import { ApplianceCard } from "../../components/ApplianceCard";
 import { ApplianceFormModal } from "./ApplianceFormModal";
+import { UploadDropzone } from "../../components/UploadDropzone";
 
 interface ApplianceListResponse {
   items: ApplianceDTO[];
@@ -26,6 +27,7 @@ export function DashboardPage() {
   const [sortBy, setSortBy] = useState("soonest_expiry");
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   const queryParams = new URLSearchParams();
   if (statusFilter) queryParams.set("status", statusFilter);
@@ -60,13 +62,23 @@ export function DashboardPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsModalOpen(true)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-fg text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Appliance</span>
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            onClick={() => setIsUploadModalOpen(true)}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-border bg-surface text-text hover:bg-bg text-xs font-semibold shadow-sm transition-colors"
+          >
+            <UploadCloud className="w-4 h-4 text-primary" />
+            <span>Upload Document</span>
+          </button>
+
+          <button
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-fg text-xs font-semibold shadow-sm hover:opacity-95 transition-opacity"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Appliance</span>
+          </button>
+        </div>
       </div>
 
       {/* Summary Strip (Clickable per DESIGN.md 5.1) */}
@@ -245,7 +257,7 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Modal */}
+      {/* Add Modal */}
       <ApplianceFormModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}
@@ -253,6 +265,31 @@ export function DashboardPage() {
           await createMutation.mutateAsync(data);
         }}
       />
+
+      {/* Upload Modal */}
+      {isUploadModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-surface border border-border w-full max-w-lg rounded-xl shadow-xl overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+              <h2 className="text-base font-bold text-text">Upload Document</h2>
+              <button
+                onClick={() => setIsUploadModalOpen(false)}
+                className="text-muted hover:text-text p-1 rounded-lg hover:bg-bg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="p-6">
+              <UploadDropzone
+                onUploadSuccess={() => {
+                  queryClient.invalidateQueries({ queryKey: ["appliances"] });
+                  setIsUploadModalOpen(false);
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

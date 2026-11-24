@@ -1,0 +1,30 @@
+import { Router } from "express";
+import multer from "multer";
+import {
+  handleUploadDocument,
+  handleGetDocument,
+  handleListDocuments,
+  handleStreamDocumentFile,
+  handleDeleteDocument,
+} from "./document.controller.js";
+import { requireAuth } from "../../middleware/auth.js";
+import { env } from "../../config/env.js";
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: env.MAX_UPLOAD_MB * 1024 * 1024,
+  },
+});
+
+const router = Router();
+
+router.use(requireAuth);
+
+router.post("/", upload.single("file"), handleUploadDocument);
+router.get("/", handleListDocuments);
+router.get("/:id", handleGetDocument);
+router.get("/:id/file", handleStreamDocumentFile);
+router.delete("/:id", handleDeleteDocument);
+
+export { router as documentRouter };

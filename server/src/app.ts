@@ -8,6 +8,7 @@ import { errorMiddleware } from "./middleware/error.js";
 import { AppError } from "./lib/errors.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { applianceRouter } from "./modules/appliances/appliance.routes.js";
+import { documentRouter } from "./modules/documents/document.routes.js";
 
 export function createApp(customRoutes?: (app: Express) => void): Express {
   const app = express();
@@ -46,6 +47,7 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
   // Feature routers
   app.use("/api/auth", authRouter);
   app.use("/api/appliances", applianceRouter);
+  app.use("/api/documents", documentRouter);
 
   // Optional custom / test routes injected before the 404 handler
   if (customRoutes) {
