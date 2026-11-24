@@ -7,6 +7,7 @@ import { LoginPage } from "./features/auth/LoginPage";
 import { RegisterPage } from "./features/auth/RegisterPage";
 import { DashboardPage } from "./features/appliances/DashboardPage";
 import { ApplianceDetailPage } from "./features/appliances/ApplianceDetailPage";
+import { ExtractionReviewPage } from "./features/documents/ExtractionReviewPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -93,6 +94,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <ApplianceDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/documents/:id/review"
+              element={
+                <ProtectedRoute>
+                  <ExtractionReviewPage />
                 </ProtectedRoute>
               }
             />

@@ -6,6 +6,8 @@ import {
   handleListDocuments,
   handleStreamDocumentFile,
   handleDeleteDocument,
+  handleConfirmDocument,
+  handleRetryDocument,
 } from "./document.controller.js";
 import { requireAuth } from "../../middleware/auth.js";
 import { env } from "../../config/env.js";
@@ -24,6 +26,8 @@ router.use(requireAuth);
 router.post("/", upload.single("file"), handleUploadDocument);
 router.get("/", handleListDocuments);
 router.get("/:id", handleGetDocument);
+router.post("/:id/confirm", handleConfirmDocument);
+router.post("/:id/retry", handleRetryDocument);
 router.get("/:id/file", handleStreamDocumentFile);
 router.delete("/:id", handleDeleteDocument);
 

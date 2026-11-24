@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import { Upload, FileText, CheckCircle2, X, ShieldAlert } from "lucide-react";
 import { DocumentKind } from "@homevault/shared";
 
@@ -9,6 +10,7 @@ interface UploadDropzoneProps {
 }
 
 export function UploadDropzone({ applianceId, onUploadSuccess, className }: UploadDropzoneProps) {
+  const navigate = useNavigate();
   const [dragActive, setDragActive] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [kindHint, setKindHint] = useState<DocumentKind>("invoice");
@@ -100,7 +102,10 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
         setSuccess(false);
         setProgress(0);
         if (onUploadSuccess) onUploadSuccess();
-      }, 1200);
+        if (data?.document?.id) {
+          navigate(`/documents/${data.document.id}/review`);
+        }
+      }, 800);
     } catch (err: any) {
       setError(err?.message || "Failed to upload document");
       setProgress(0);

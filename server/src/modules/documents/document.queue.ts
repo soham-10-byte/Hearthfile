@@ -1,8 +1,9 @@
 import { logger } from "../../lib/logger.js";
+import { processDocument } from "./document.processor.js";
 
 export type IngestionRunner = (documentId: string) => Promise<void>;
 
-let activeRunner: IngestionRunner | null = null;
+let activeRunner: IngestionRunner | null = processDocument;
 
 export function registerIngestionRunner(runner: IngestionRunner): void {
   activeRunner = runner;

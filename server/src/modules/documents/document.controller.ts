@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { DocumentKindSchema } from "@homevault/shared";
+import { DocumentKindSchema, CreateApplianceSchema } from "@homevault/shared";
 import {
   uploadDocument,
   getDocumentById,
@@ -7,7 +7,78 @@ import {
   streamDocumentFile,
   deleteDocument,
 } from "./document.service.js";
+import { DocumentModel } from "./document.model.js";
+import { createAppliance } from "../appliances/appliance.service.js";
+import { scoped } from "../../lib/scoped.js";
+import { enqueueDocument } from "./document.queue.js";
 import { AppError } from "../../lib/errors.js";
+
+export async function handleConfirmDocument(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const documentId = req.params.id;
+    const userId = req.user!.userId;
+
+    const doc = await scoped(DocumentModel, userId).findById(documentId);
+    if (!doc) {
+      throw AppError.notFound("Document not found");
+    }
+
+    const input = CreateApplianceSchema.parse(req.body.fields || req.body);
+    let appliance;
+
+    if (req.body.attachToApplianceId) {
+      // Attach to existing appliance per US-5
+      appliance = { id: req.body.attachToApplianceId };
+    } else {
+      // Create new appliance per Rule E5 / FR-3
+      appliance = await createAppliance(userId, input);
+    }
+
+    doc.applianceId = appliance.id as any;
+    doc.status = "confirmed";
+    await doc.save();
+
+    res.status(200).json({
+      success: true,
+      appliance,
+      document: {
+        id: doc._id.toString(),
+        status: doc.status,
+        applianceId: doc.applianceId?.toString(),
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function handleRetryDocument(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const documentId = req.params.id;
+    const userId = req.user!.userId;
+
+    const doc = await scoped(DocumentModel, userId).findById(documentId);
+    if (!doc) {
+      throw AppError.notFound("Document not found");
+    }
+
+    doc.status = "queued";
+    doc.failure = null;
+    await doc.save();
+
+    await enqueueDocument(documentId);
+
+    res.status(200).json({
+      success: true,
+      document: {
+        id: doc._id.toString(),
+        status: doc.status,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
 export async function handleUploadDocument(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {

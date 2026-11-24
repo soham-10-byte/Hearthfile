@@ -1,4 +1,4 @@
-import { FilterQuery, Model, RootFilterQuery, UpdateQuery } from "mongoose";
+import { FilterQuery, HydratedDocument, Model, RootFilterQuery, UpdateQuery } from "mongoose";
 import { AppError } from "./errors.js";
 
 /**
@@ -32,15 +32,15 @@ export class ScopedModel<T> {
     return this.model.findOne(this.scopeFilter(filter));
   }
 
-  async findById(id: string): Promise<T> {
+  async findById(id: string): Promise<HydratedDocument<T>> {
     const doc = await this.model.findOne(this.scopeFilter({ _id: id } as unknown as FilterQuery<T>));
     if (!doc) {
       throw AppError.notFound("Resource not found");
     }
-    return doc as unknown as T;
+    return doc;
   }
 
-  async findOneAndUpdate(filter: FilterQuery<T>, update: UpdateQuery<T>, options: { new?: boolean; lean?: boolean } = {}): Promise<T> {
+  async findOneAndUpdate(filter: FilterQuery<T>, update: UpdateQuery<T>, options: { new?: boolean; lean?: boolean } = {}): Promise<HydratedDocument<T>> {
     const doc = await this.model.findOneAndUpdate(this.scopeFilter(filter), update, {
       ...options,
       new: options.new ?? true,
@@ -48,30 +48,19 @@ export class ScopedModel<T> {
     if (!doc) {
       throw AppError.notFound("Resource not found");
     }
-    return doc as unknown as T;
+    return doc;
   }
 
-  async findByIdAndUpdate(id: string, update: UpdateQuery<T>, options: { new?: boolean; lean?: boolean } = {}): Promise<T> {
-    const doc = await this.model.findOneAndUpdate(
-      this.scopeFilter({ _id: id } as unknown as FilterQuery<T>),
-      update,
-      {
-        ...options,
-        new: options.new ?? true,
-      }
-    );
-    if (!doc) {
-      throw AppError.notFound("Resource not found");
-    }
-    return doc as unknown as T;
+  async findByIdAndUpdate(id: string, update: UpdateQuery<T>, options: { new?: boolean; lean?: boolean } = {}): Promise<HydratedDocument<T>> {
+    return this.findOneAndUpdate({ _id: id } as unknown as FilterQuery<T>, update, options);
   }
 
-  async findByIdAndDelete(id: string): Promise<T> {
+  async findByIdAndDelete(id: string): Promise<HydratedDocument<T>> {
     const doc = await this.model.findOneAndDelete(this.scopeFilter({ _id: id } as unknown as FilterQuery<T>));
     if (!doc) {
       throw AppError.notFound("Resource not found");
     }
-    return doc as unknown as T;
+    return doc;
   }
 
   countDocuments(filter: FilterQuery<T> = {}) {
