@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { CreateApplianceSchema, UpdateApplianceSchema, ApplianceQuerySchema } from "@homevault/shared";
+import { CreateApplianceSchema, UpdateApplianceSchema, ApplianceQuerySchema, ManualSearchQuerySchema } from "@homevault/shared";
 import {
   createAppliance,
   getApplianceById,
@@ -7,6 +7,7 @@ import {
   deleteAppliance,
   listAppliances,
 } from "./appliance.service.js";
+import { retrieve } from "../chunks/vector.service.js";
 
 export async function handleCreateAppliance(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
@@ -51,6 +52,32 @@ export async function handleListAppliances(req: Request, res: Response, next: Ne
     const query = ApplianceQuerySchema.parse(req.query);
     const result = await listAppliances(req.user!.userId, query);
     res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function handleSearchManual(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const query = ManualSearchQuerySchema.parse(req.query);
+    const userId = req.user!.userId;
+    const applianceId = req.params.id;
+
+    // Verify tenant access to appliance first per Rule C1 & C2
+    await getApplianceById(userId, applianceId);
+
+    const results = await retrieve({
+      userId,
+      applianceId,
+      query: query.q,
+      topK: query.topK,
+    });
+
+    res.status(200).json({
+      query: query.q,
+      count: results.length,
+      results,
+    });
   } catch (error) {
     next(error);
   }

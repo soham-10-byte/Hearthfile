@@ -1,14 +1,21 @@
 import { randomUUID } from "node:crypto";
 import { DocumentModel } from "./document.model.js";
+import { ApplianceModel } from "../appliances/appliance.model.js";
 import { getStorage } from "../../lib/storage/index.js";
 import { parsePdf } from "../../ai/pipelines/parsePdf.js";
+import { chunkManualText } from "../../ai/pipelines/chunk.js";
+import { ingestChunks } from "../chunks/chunk.service.js";
 import { classifyDocument } from "../../ai/pipelines/classify.js";
 import { extractDocument } from "../../ai/pipelines/extract.js";
 import { logger } from "../../lib/logger.js";
+import { AppError } from "../../lib/errors.js";
 
 /**
- * Async document processor wired into document.queue.ts per Phase 3 tasks.
- * State machine: queued -> processing -> needs_review | failed
+ * Async document processor wired into document.queue.ts.
+ * Handles both bills/warranty cards (extraction pipeline) and manuals (chunk & embed pipeline).
+ * State machine:
+ * - Invoices/Cards: queued -> processing -> needs_review | failed
+ * - Manuals: queued -> parsing -> chunking -> embedding -> indexed | failed
  */
 export async function processDocument(documentId: string): Promise<void> {
   const doc = await DocumentModel.findById(documentId);
@@ -19,6 +26,7 @@ export async function processDocument(documentId: string): Promise<void> {
 
   const requestId = randomUUID();
   const userId = doc.userId.toString();
+  let currentStep = "processing";
 
   try {
     doc.status = "processing";
@@ -36,9 +44,10 @@ export async function processDocument(documentId: string): Promise<void> {
 
     let extractedText = "";
     let isScanned = false;
+    let pdfResult: any = null;
 
     if (doc.mimeType === "application/pdf") {
-      const pdfResult = await parsePdf(fileBuffer);
+      pdfResult = await parsePdf(fileBuffer);
       extractedText = pdfResult.text;
       isScanned = pdfResult.isScanned;
     }
@@ -63,8 +72,66 @@ export async function processDocument(documentId: string): Promise<void> {
       doc.kind = classification.kind;
     }
 
-    // Run extraction if bill or warranty card
+    // Pipeline A: Manual Ingestion & Vector Indexing per AI_SYSTEM_DESIGN Section 6
+    if (doc.kind === "manual") {
+      if (!doc.applianceId) {
+        logger.warn({ documentId }, "Manual uploaded without appliance binding; marking confirmed without index");
+        doc.status = "confirmed";
+        await doc.save();
+        return;
+      }
+
+      const appliance = await ApplianceModel.findById(doc.applianceId);
+      const brand = appliance?.brand || "Appliance";
+      const model = appliance?.model || "";
+
+      // Step 1: parsing
+      currentStep = "parsing";
+      doc.status = "parsing";
+      await doc.save();
+
+      if (isScanned && extractedText.length < 50) {
+        throw AppError.validation("This looks like a scanned PDF; text could not be read cleanly for manual indexing.");
+      }
+
+      // Step 2: chunking
+      currentStep = "chunking";
+      doc.status = "chunking";
+      await doc.save();
+
+      const manualChunks = chunkManualText(pdfResult?.pages || [{ pageNumber: 1, text: extractedText }], {
+        brand,
+        model,
+      });
+
+      if (manualChunks.length === 0) {
+        throw AppError.validation("No text could be extracted into chunks from manual.");
+      }
+
+      // Step 3: embedding
+      currentStep = "embedding";
+      doc.status = "embedding";
+      await doc.save();
+
+      await ingestChunks({
+        userId,
+        applianceId: doc.applianceId.toString(),
+        documentId: doc._id.toString(),
+        chunks: manualChunks,
+        requestId,
+      });
+
+      // Step 4: mark indexed
+      currentStep = "indexed";
+      doc.status = "indexed";
+      await doc.save();
+      logger.info({ documentId, chunksCount: manualChunks.length }, "Manual indexed successfully");
+      return;
+    }
+
+    // Pipeline B: Structured Extraction for Bills and Warranty Cards
     if (doc.kind === "invoice" || doc.kind === "warranty_card") {
+      currentStep = "extraction";
       const extractionResult = await extractDocument({
         text: extractedText,
         image: imagePayload,
@@ -88,16 +155,16 @@ export async function processDocument(documentId: string): Promise<void> {
       await doc.save();
       logger.info({ documentId, status: doc.status }, "Document extracted successfully and ready for user review");
     } else {
-      // Manual or other document: set ready for next phase
+      // Other document: mark confirmed
       doc.status = "confirmed";
       await doc.save();
     }
   } catch (err: any) {
-    logger.error({ err, documentId }, "Document processing failed");
+    logger.error({ err, documentId, step: currentStep }, "Document processing failed");
     doc.status = "failed";
     doc.failure = {
-      step: "extraction",
-      message: err?.message || "Failed to extract information from document",
+      step: currentStep,
+      message: err?.message || "Failed to process document",
       at: new Date(),
     };
     await doc.save();

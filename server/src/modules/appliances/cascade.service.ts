@@ -1,5 +1,6 @@
 import { Types } from "mongoose";
 import { DocumentModel } from "../documents/document.model.js";
+import { deleteChunksByAppliance } from "../chunks/chunk.service.js";
 import { getStorage } from "../../lib/storage/index.js";
 import { logger } from "../../lib/logger.js";
 
@@ -12,7 +13,10 @@ export async function cascadeDeleteAppliance(userId: string, applianceId: string
 
   const storage = getStorage();
 
-  // Find all documents attached to this appliance
+  // 1. Delete associated chunks
+  await deleteChunksByAppliance(userId, applianceId);
+
+  // 2. Find and delete all documents attached to this appliance
   const docs = await DocumentModel.find({
     userId: new Types.ObjectId(userId),
     applianceId: new Types.ObjectId(applianceId),

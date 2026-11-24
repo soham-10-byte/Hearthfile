@@ -144,8 +144,11 @@ export async function streamDocumentFile(
   };
 }
 
+import { deleteChunksByDocument } from "../chunks/chunk.service.js";
+
 export async function deleteDocument(userId: string, documentId: string): Promise<void> {
   const doc = await scoped(DocumentModel, userId).findById(documentId);
   await getStorage().delete(doc.storageKey);
+  await deleteChunksByDocument(documentId);
   await scoped(DocumentModel, userId).findByIdAndDelete(documentId);
 }

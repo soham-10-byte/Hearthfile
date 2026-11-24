@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { LLMGateway, LlmTask, ModelTier, ChatMessage, Usage } from "../types.js";
 import { recordLlmLog } from "../logger.js";
+import { env } from "../../../config/env.js";
 
 export interface MockFixture {
   generateTextResponse?: string;
@@ -115,10 +116,31 @@ export class MockGateway implements LLMGateway {
     yield { token: "stream.", isComplete: true };
   }
 
-  async embed(_req: any): Promise<{ vectors: number[][]; usage: Usage }> {
+  async embed(req: { texts: string[]; kind: "document" | "query" }): Promise<{ vectors: number[][]; usage: Usage }> {
+    if (this.fixtures.embedResponse) {
+      return {
+        vectors: this.fixtures.embedResponse,
+        usage: { inputTokens: (req.texts?.length || 1) * 10, outputTokens: 0, costUsd: 0, latencyMs: 5 },
+      };
+    }
+
+    const dim = env.EMBEDDING_DIM || 768;
+    const texts = req.texts || [""];
+    const vectors = texts.map((t) => {
+      // Deterministic normalized vector reflecting text characters
+      const v = new Array(dim).fill(0.01);
+      const lower = t.toLowerCase();
+      for (let i = 0; i < lower.length; i++) {
+        const idx = (lower.charCodeAt(i) * 37 + i) % dim;
+        v[idx] += 0.15;
+      }
+      const norm = Math.sqrt(v.reduce((sum, val) => sum + val * val, 0));
+      return v.map((val) => (norm > 0 ? val / norm : 0));
+    });
+
     return {
-      vectors: this.fixtures.embedResponse ?? [[0.1, 0.2, 0.3]],
-      usage: { inputTokens: 10, outputTokens: 0, costUsd: 0, latencyMs: 5 },
+      vectors,
+      usage: { inputTokens: texts.length * 10, outputTokens: 0, costUsd: 0, latencyMs: 5 },
     };
   }
 }

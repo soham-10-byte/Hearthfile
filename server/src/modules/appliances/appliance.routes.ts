@@ -5,6 +5,7 @@ import {
   handleUpdateAppliance,
   handleDeleteAppliance,
   handleListAppliances,
+  handleSearchManual,
 } from "./appliance.controller.js";
 import { requireAuth } from "../../middleware/auth.js";
 
@@ -17,5 +18,6 @@ router.post("/", handleCreateAppliance);
 router.get("/:id", handleGetAppliance);
 router.patch("/:id", handleUpdateAppliance);
 router.delete("/:id", handleDeleteAppliance);
+router.get("/:id/manual/search", handleSearchManual);
 
 export { router as applianceRouter };
