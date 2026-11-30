@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LLMGateway, LlmTask, ModelTier, ChatMessage, Usage } from "../types.js";
+import { LLMGateway, LlmTask, ModelTier, ChatMessage, Usage, StreamChunk } from "../types.js";
 import { recordLlmLog } from "../logger.js";
 import { env } from "../../../config/env.js";
 
@@ -111,9 +111,72 @@ export class MockGateway implements LLMGateway {
     return { data: parsed, usage };
   }
 
-  async *streamText(_req: any): AsyncIterable<any> {
-    yield { token: "Mocked ", isComplete: false };
-    yield { token: "stream.", isComplete: true };
+  async *streamText(req: {
+    task: LlmTask;
+    model: ModelTier;
+    system?: string;
+    messages: ChatMessage[];
+    temperature?: number;
+    maxOutputTokens?: number;
+    userId: string;
+    requestId: string;
+    promptVersion: string;
+    signal?: AbortSignal;
+  }): AsyncIterable<StreamChunk> {
+    const startTime = Date.now();
+    const model = req.model || "chat";
+
+    if (this.fixtures.shouldFailWith) {
+      throw this.fixtures.shouldFailWith;
+    }
+
+    const tokens: string[] = this.fixtures.generateTextResponse
+      ? this.fixtures.generateTextResponse.split(" ").map((w, i) => (i > 0 ? " " + w : w))
+      : [
+          "Based ",
+          "on ",
+          "the ",
+          "manual [1], ",
+          "clean ",
+          "the ",
+          "drain ",
+          "pump ",
+          "filter ",
+          "located ",
+          "at ",
+          "the ",
+          "bottom."
+        ];
+
+    let fullText = "";
+    for (const token of tokens) {
+      if (req.signal?.aborted) {
+        return;
+      }
+      fullText += token;
+      yield { token, isComplete: false };
+    }
+
+    const latencyMs = Date.now() - startTime;
+    const usage: Usage = {
+      inputTokens: req.messages.reduce((acc, m) => acc + Math.round(m.content.length / 4), 0) + 50,
+      outputTokens: Math.round(fullText.length / 4) + 10,
+      costUsd: 0.00002,
+      latencyMs,
+    };
+
+    await recordLlmLog({
+      userId: req.userId,
+      requestId: req.requestId,
+      task: req.task,
+      provider: "mock",
+      model,
+      promptVersion: req.promptVersion,
+      usage,
+      status: "ok",
+    });
+
+    yield { token: "", isComplete: true, usage };
   }
 
   async embed(req: { texts: string[]; kind: "document" | "query" }): Promise<{ vectors: number[][]; usage: Usage }> {
@@ -126,16 +189,36 @@ export class MockGateway implements LLMGateway {
 
     const dim = env.EMBEDDING_DIM || 768;
     const texts = req.texts || [""];
+    const STOP = new Set(["what", "does", "how", "do", "i", "it", "and", "the", "to", "for", "with", "a", "an", "is", "in", "on", "of"]);
+
     const vectors = texts.map((t) => {
-      // Deterministic normalized vector reflecting text characters
-      const v = new Array(dim).fill(0.01);
-      const lower = t.toLowerCase();
-      for (let i = 0; i < lower.length; i++) {
-        const idx = (lower.charCodeAt(i) * 37 + i) % dim;
-        v[idx] += 0.15;
+      const vWords = new Array(dim).fill(0);
+      const words = t
+        .toLowerCase()
+        .replace(/[^\w\s]/g, " ")
+        .split(/\s+/)
+        .filter((w) => w.length > 2 && !STOP.has(w));
+
+      for (const word of words) {
+        let hash = 0;
+        for (let i = 0; i < word.length; i++) {
+          hash = (hash * 31 + word.charCodeAt(i)) >>> 0;
+        }
+        vWords[(hash % (dim - 1)) + 1] += 1.0;
       }
-      const norm = Math.sqrt(v.reduce((sum, val) => sum + val * val, 0));
-      return v.map((val) => (norm > 0 ? val / norm : 0));
+
+      const normWords = Math.sqrt(vWords.reduce((sum, val) => sum + val * val, 0));
+      const unitWords = vWords.map((val) => (normWords > 0 ? val / normWords : 0));
+
+      // Blend word features with ambient domain baseline: (1 - alpha^2)*s + alpha^2
+      // alpha = sqrt(0.40) ~= 0.63245, beta = sqrt(0.60) ~= 0.77459
+      const alpha = 0.63245;
+      const beta = 0.77459;
+      const ambientVal = alpha / Math.sqrt(dim);
+
+      const finalV = unitWords.map((val) => beta * val + ambientVal);
+      const normFinal = Math.sqrt(finalV.reduce((sum, val) => sum + val * val, 0));
+      return finalV.map((val) => (normFinal > 0 ? val / normFinal : 0));
     });
 
     return {

@@ -25,6 +25,7 @@ import { WarrantyBadge } from "../../components/WarrantyBadge";
 import { getCategoryIcon } from "../../components/ApplianceCard";
 import { ApplianceFormModal } from "./ApplianceFormModal";
 import { UploadDropzone } from "../../components/UploadDropzone";
+import { ApplianceChat } from "../chat/ApplianceChat";
 
 interface DocumentItem {
   id: string;
@@ -605,13 +606,11 @@ export function ApplianceDetailPage() {
       )}
 
       {activeTab === "chat" && (
-        <div className="bg-surface rounded-xl border border-border p-8 text-center">
-          <MessageSquare className="w-10 h-10 text-primary mx-auto mb-3" />
-          <h3 className="text-sm font-bold text-text">Appliance Assistant (RAG)</h3>
-          <p className="text-xs text-muted max-w-sm mx-auto mt-1 mb-4">
-            Ask questions grounded strictly in your appliance manual with page citations. (Implemented in Phase 5).
-          </p>
-        </div>
+        <ApplianceChat
+          applianceId={appliance.id}
+          applianceName={appliance.name}
+          hasIndexedManual={documents.some((d) => d.kind === "manual" && d.status === "indexed")}
+        />
       )}
 
       {/* Edit Modal */}

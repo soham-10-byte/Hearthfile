@@ -1,11 +1,12 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { LLMGateway, LlmTask, ModelTier, ChatMessage, Usage } from "../types.js";
+import { LLMGateway, LlmTask, ModelTier, ChatMessage, Usage, StreamChunk } from "../types.js";
 import { calculateCost } from "../pricing.js";
 import { recordLlmLog } from "../logger.js";
 import { withRetry } from "../retry.js";
 import { env } from "../../../config/env.js";
 import { AppError } from "../../../lib/errors.js";
+import { logger } from "../../../lib/logger.js";
 
 export class GeminiGateway implements LLMGateway {
   private ai: GoogleGenAI;
@@ -180,8 +181,85 @@ export class GeminiGateway implements LLMGateway {
     }
   }
 
-  async *streamText(_req: any): AsyncIterable<any> {
-    throw AppError.internal("streamText will be fully configured in Phase 5 for RAG streaming");
+  async *streamText(req: {
+    task: LlmTask;
+    model: ModelTier;
+    system?: string;
+    messages: ChatMessage[];
+    temperature?: number;
+    maxOutputTokens?: number;
+    userId: string;
+    requestId: string;
+    promptVersion: string;
+    signal?: AbortSignal;
+  }): AsyncIterable<StreamChunk> {
+    const startTime = Date.now();
+    const modelId = this.resolveModel(req.model);
+
+    try {
+      const responseStream = await this.ai.models.generateContentStream({
+        model: modelId,
+        contents: req.messages.map((m) => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }],
+        })),
+        config: {
+          systemInstruction: req.system ? { parts: [{ text: req.system }] } : undefined,
+          temperature: req.temperature ?? 0.2,
+          maxOutputTokens: req.maxOutputTokens,
+        },
+      });
+
+      let fullText = "";
+      for await (const chunk of responseStream) {
+        if (req.signal?.aborted) {
+          logger.info({ requestId: req.requestId }, "Stream aborted by client signal");
+          return;
+        }
+
+        const token = chunk.text || "";
+        if (token) {
+          fullText += token;
+          yield { token, isComplete: false };
+        }
+      }
+
+      const latencyMs = Date.now() - startTime;
+      const inputTokens = req.messages.reduce((acc, m) => acc + Math.round(m.content.length / 4), 0);
+      const outputTokens = Math.round(fullText.length / 4);
+      const costUsd = calculateCost(modelId, inputTokens, outputTokens);
+      const usage: Usage = { inputTokens, outputTokens, costUsd, latencyMs };
+
+      await recordLlmLog({
+        userId: req.userId,
+        requestId: req.requestId,
+        task: req.task,
+        provider: "gemini",
+        model: modelId,
+        promptVersion: req.promptVersion,
+        usage,
+        status: "ok",
+      });
+
+      yield { token: "", isComplete: true, usage };
+    } catch (err: any) {
+      if (req.signal?.aborted) {
+        return;
+      }
+      const latencyMs = Date.now() - startTime;
+      await recordLlmLog({
+        userId: req.userId,
+        requestId: req.requestId,
+        task: req.task,
+        provider: "gemini",
+        model: modelId,
+        promptVersion: req.promptVersion,
+        usage: { inputTokens: 0, outputTokens: 0, costUsd: 0, latencyMs },
+        status: "error",
+        error: err?.message || String(err),
+      });
+      throw AppError.aiUnavailable(`Streaming generation failed: ${err?.message}`);
+    }
   }
 
   async embed(req: {

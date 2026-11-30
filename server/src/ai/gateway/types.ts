@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export type LlmTask = "classify" | "extract" | "embed" | "rag_answer" | "agent_step" | "draft_email";
+export type LlmTask = "classify" | "extract" | "embed" | "rag_answer" | "agent_step" | "draft_email" | "rewrite";
 
 export type ModelTier = "chat" | "fast" | "extract";
 
@@ -73,6 +73,7 @@ export interface LLMGateway {
     userId: string;
     requestId: string;
     promptVersion: string;
+    signal?: AbortSignal;
   }): AsyncIterable<StreamChunk>;
 
   embed(req: {
