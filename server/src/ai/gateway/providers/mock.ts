@@ -1,5 +1,14 @@
 import { z } from "zod";
-import { LLMGateway, LlmTask, ModelTier, ChatMessage, Usage, StreamChunk } from "../types.js";
+import {
+  LLMGateway,
+  LlmTask,
+  ModelTier,
+  ChatMessage,
+  Usage,
+  StreamChunk,
+  AgentStreamChunk,
+  ToolDefinition,
+} from "../types.js";
 import { recordLlmLog } from "../logger.js";
 import { env } from "../../../config/env.js";
 
@@ -9,11 +18,13 @@ export interface MockFixture {
   embedResponse?: number[][];
   shouldFailWith?: Error;
   validationFailureAttempts?: number; // How many times to return invalid before returning valid
+  toolCallsSequence?: Array<Array<{ name: string; args: Record<string, unknown> }>>;
 }
 
 export class MockGateway implements LLMGateway {
   private fixtures: MockFixture = {};
   private objectCallCount = 0;
+  private agentStepIndex = 0;
 
   constructor(fixtures?: MockFixture) {
     if (fixtures) this.fixtures = fixtures;
@@ -22,6 +33,11 @@ export class MockGateway implements LLMGateway {
   setFixtures(fixtures: MockFixture) {
     this.fixtures = fixtures;
     this.objectCallCount = 0;
+    this.agentStepIndex = 0;
+  }
+
+  resetAgentSteps() {
+    this.agentStepIndex = 0;
   }
 
   async generateText(req: {
@@ -177,6 +193,58 @@ export class MockGateway implements LLMGateway {
     });
 
     yield { token: "", isComplete: true, usage };
+  }
+
+  async *streamWithTools(req: {
+    task: LlmTask;
+    model: ModelTier;
+    system?: string;
+    messages: ChatMessage[];
+    tools: ToolDefinition[];
+    temperature?: number;
+    maxOutputTokens?: number;
+    userId: string;
+    requestId: string;
+    promptVersion: string;
+    signal?: AbortSignal;
+  }): AsyncIterable<AgentStreamChunk> {
+    if (this.fixtures.shouldFailWith) {
+      throw this.fixtures.shouldFailWith;
+    }
+
+    // Check if there is a simulated tool call for the current step
+    const sequence = this.fixtures.toolCallsSequence;
+    if (sequence && this.agentStepIndex < sequence.length) {
+      const callsForStep = sequence[this.agentStepIndex++];
+      if (callsForStep && callsForStep.length > 0) {
+        for (const call of callsForStep) {
+          yield {
+            type: "tool_call",
+            toolCall: call,
+          };
+        }
+        return;
+      }
+    }
+
+    // Otherwise, simulate streaming the final answer text
+    const text =
+      this.fixtures.generateTextResponse ||
+      "I have checked your appliances and manual details. Based on the records, everything is up to date [1].";
+
+    const words = text.split(" ");
+    for (let i = 0; i < words.length; i++) {
+      if (req.signal?.aborted) return;
+      yield {
+        type: "token",
+        text: (i > 0 ? " " : "") + words[i],
+      };
+    }
+
+    yield {
+      type: "done",
+      usage: { inputTokens: 50, outputTokens: 25, costUsd: 0.00002, latencyMs: 15 },
+    };
   }
 
   async embed(req: { texts: string[]; kind: "document" | "query" }): Promise<{ vectors: number[][]; usage: Usage }> {

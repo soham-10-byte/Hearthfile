@@ -76,6 +76,20 @@ export interface LLMGateway {
     signal?: AbortSignal;
   }): AsyncIterable<StreamChunk>;
 
+  streamWithTools(req: {
+    task: LlmTask;
+    model: ModelTier;
+    system?: string;
+    messages: ChatMessage[];
+    tools: ToolDefinition[];
+    temperature?: number;
+    maxOutputTokens?: number;
+    userId: string;
+    requestId: string;
+    promptVersion: string;
+    signal?: AbortSignal;
+  }): AsyncIterable<AgentStreamChunk>;
+
   embed(req: {
     texts: string[];
     kind: "document" | "query";

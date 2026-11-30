@@ -10,7 +10,7 @@ import {
   saveUserMessage,
   saveAssistantMessage,
 } from "./chat.service.js";
-import { executeRagStream } from "../../ai/pipelines/rag.js";
+import { runAgentLoop } from "../../ai/agent/loop.js";
 import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { ChatMessage } from "../../ai/gateway/types.js";
@@ -27,7 +27,7 @@ export async function handleStreamChat(req: Request, res: Response, next: NextFu
     const input = SendChatMessageSchema.parse(req.body);
 
     // 1. Validate tenant access to appliance (Rule C1 & C2)
-    const appliance = await getApplianceById(userId, input.applianceId);
+    await getApplianceById(userId, input.applianceId);
 
     // 2. Get or create conversation
     const conversation = await getOrCreateConversation(
@@ -67,15 +67,13 @@ export async function handleStreamChat(req: Request, res: Response, next: NextFu
       }
     });
 
-    // 7. Execute RAG stream
-    const ragStream = executeRagStream({
+    // 7. Execute Agent stream (with multi-step tool calls, status events, and safe citations)
+    const agentStream = runAgentLoop({
       userId,
-      applianceId: input.applianceId,
-      brand: appliance.brand || "Appliance",
-      model: appliance.model || "",
-      query: input.message,
-      history,
       requestId,
+      currentApplianceId: input.applianceId,
+      userMessage: input.message,
+      history,
       signal: abortController.signal,
     });
 
@@ -83,7 +81,7 @@ export async function handleStreamChat(req: Request, res: Response, next: NextFu
     let finalCitations: any[] = [];
     let isAbstained = false;
 
-    for await (const event of ragStream) {
+    for await (const event of agentStream) {
       if (abortController.signal.aborted) {
         break;
       }
@@ -91,12 +89,10 @@ export async function handleStreamChat(req: Request, res: Response, next: NextFu
       if (event.type === "token" && event.token) {
         fullTextAccumulator += event.token;
         res.write(`event: token\ndata: ${JSON.stringify({ token: event.token })}\n\n`);
+      } else if (event.type === "tool_status" && event.toolStatus) {
+        res.write(`event: tool_status\ndata: ${JSON.stringify(event.toolStatus)}\n\n`);
       } else if (event.type === "citation" && event.citation) {
         res.write(`event: citation\ndata: ${JSON.stringify({ citation: event.citation })}\n\n`);
-      } else if (event.type === "abstain") {
-        isAbstained = true;
-        fullTextAccumulator = event.token || "";
-        res.write(`event: abstain\ndata: ${JSON.stringify({ token: event.token })}\n\n`);
       } else if (event.type === "done") {
         finalCitations = event.citations || [];
         isAbstained = event.abstained || isAbstained;

@@ -9,8 +9,9 @@ import {
   FileQuestion,
   User,
   Bot,
+  Wrench,
 } from "lucide-react";
-import { CitationItem, MessageDTO, ConversationDTO } from "@homevault/shared";
+import { CitationItem, ToolStatusEvent, MessageDTO, ConversationDTO } from "@homevault/shared";
 import { apiFetch } from "../../lib/api";
 import { CitationChip } from "../../components/CitationChip";
 import { AiDisclaimer } from "../../components/AiDisclaimer";
@@ -29,6 +30,7 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
   const [streamedText, setStreamedText] = useState("");
   const [streamedCitations, setStreamedCitations] = useState<CitationItem[]>([]);
   const [isAbstained, setIsAbstained] = useState(false);
+  const [activeToolStatus, setActiveToolStatus] = useState<ToolStatusEvent | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -81,6 +83,7 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
     setStreamedText("");
     setStreamedCitations([]);
     setIsAbstained(false);
+    setActiveToolStatus(null);
 
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
@@ -142,7 +145,14 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
                   setActiveConversationId(data.conversationId);
                   queryClient.invalidateQueries({ queryKey: ["conversations", applianceId] });
                 }
+              } else if (eventType === "tool_status") {
+                if (data.state === "done") {
+                  setActiveToolStatus(null);
+                } else {
+                  setActiveToolStatus(data);
+                }
               } else if (eventType === "token") {
+                setActiveToolStatus(null);
                 setStreamedText((prev) => prev + (data.token || ""));
               } else if (eventType === "citation") {
                 setStreamedCitations((prev) => {
@@ -151,8 +161,10 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
                 });
               } else if (eventType === "abstain") {
                 setIsAbstained(true);
+                setActiveToolStatus(null);
                 setStreamedText(data.token || "");
               } else if (eventType === "done") {
+                setActiveToolStatus(null);
                 setIsStreaming(false);
                 refetchMessages();
                 queryClient.invalidateQueries({ queryKey: ["conversations", applianceId] });
@@ -169,6 +181,7 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
       }
     } finally {
       setIsStreaming(false);
+      setActiveToolStatus(null);
       abortControllerRef.current = null;
     }
   };
@@ -309,29 +322,38 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
           </div>
         ))}
 
-        {/* Live Streaming Message Bubble */}
+        {/* Live Streaming Message Bubble & Tool Status */}
         {isStreaming && (
-          <div className="flex gap-3 justify-start">
-            <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-              <Bot className="w-4 h-4" />
-            </div>
+          <div className="flex flex-col gap-2">
+            {activeToolStatus && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs w-fit animate-pulse ml-10">
+                <Wrench className="w-3.5 h-3.5 animate-spin" />
+                <span className="font-medium">{activeToolStatus.label || `Running ${activeToolStatus.tool}...`}</span>
+              </div>
+            )}
 
-            <div
-              className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
-                isAbstained
-                  ? "bg-amber-500/10 border border-amber-500/30 text-slate-800 dark:text-slate-200 rounded-tl-sm"
-                  : "bg-bg border border-border text-text rounded-tl-sm"
-              }`}
-            >
-              {isAbstained && (
-                <div className="flex items-center gap-1.5 text-amber-600 font-semibold mb-1">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>Not Found in Manual</span>
-                </div>
-              )}
+            <div className="flex gap-3 justify-start">
+              <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
+                <Bot className="w-4 h-4" />
+              </div>
 
-              {renderMessageContent(streamedText, streamedCitations)}
-              <span className="inline-block w-1.5 h-3.5 bg-primary ml-1 animate-pulse align-middle" />
+              <div
+                className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                  isAbstained
+                    ? "bg-amber-500/10 border border-amber-500/30 text-slate-800 dark:text-slate-200 rounded-tl-sm"
+                    : "bg-bg border border-border text-text rounded-tl-sm"
+                }`}
+              >
+                {isAbstained && (
+                  <div className="flex items-center gap-1.5 text-amber-600 font-semibold mb-1">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                    <span>Not Found in Manual</span>
+                  </div>
+                )}
+
+                {renderMessageContent(streamedText, streamedCitations)}
+                <span className="inline-block w-1.5 h-3.5 bg-primary ml-1 animate-pulse align-middle" />
+              </div>
             </div>
           </div>
         )}
@@ -355,11 +377,11 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
             type="text"
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
-            disabled={isStreaming || !hasIndexedManual}
+            disabled={isStreaming}
             placeholder={
               hasIndexedManual
-                ? "Ask a question about this appliance..."
-                : "Upload user manual to enable chat"
+                ? "Ask troubleshooting, warranty, error codes, or draft a service request..."
+                : "Ask about warranty, service drafts, or upload manual for troubleshooting..."
             }
             className="flex-1 px-3.5 py-2.5 rounded-lg bg-bg border border-border text-xs text-text placeholder:text-muted/60 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
           />
@@ -376,7 +398,7 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
           ) : (
             <button
               type="submit"
-              disabled={!inputMessage.trim() || !hasIndexedManual}
+              disabled={!inputMessage.trim()}
               className="px-4 py-2.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 shrink-0 flex items-center gap-1.5"
             >
               <Send className="w-3.5 h-3.5" />

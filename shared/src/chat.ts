@@ -9,6 +9,12 @@ export interface CitationItem {
   text: string;
 }
 
+export interface ToolStatusEvent {
+  tool: string;
+  state: "executing" | "done" | "error";
+  label: string;
+}
+
 export const SendChatMessageSchema = z.object({
   applianceId: z.string().min(1, "applianceId is required"),
   message: z.string().min(1, "Message cannot be empty").max(2000, "Message too long"),

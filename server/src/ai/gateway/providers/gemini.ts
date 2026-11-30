@@ -1,6 +1,15 @@
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
-import { LLMGateway, LlmTask, ModelTier, ChatMessage, Usage, StreamChunk } from "../types.js";
+import {
+  LLMGateway,
+  LlmTask,
+  ModelTier,
+  ChatMessage,
+  Usage,
+  StreamChunk,
+  AgentStreamChunk,
+  ToolDefinition,
+} from "../types.js";
 import { calculateCost } from "../pricing.js";
 import { recordLlmLog } from "../logger.js";
 import { withRetry } from "../retry.js";
@@ -259,6 +268,88 @@ export class GeminiGateway implements LLMGateway {
         error: err?.message || String(err),
       });
       throw AppError.aiUnavailable(`Streaming generation failed: ${err?.message}`);
+    }
+  }
+
+  async *streamWithTools(req: {
+    task: LlmTask;
+    model: ModelTier;
+    system?: string;
+    messages: ChatMessage[];
+    tools: ToolDefinition[];
+    temperature?: number;
+    maxOutputTokens?: number;
+    userId: string;
+    requestId: string;
+    promptVersion: string;
+    signal?: AbortSignal;
+  }): AsyncIterable<AgentStreamChunk> {
+    const startTime = Date.now();
+    const modelId = this.resolveModel(req.model);
+
+    try {
+      const responseStream = await this.ai.models.generateContentStream({
+        model: modelId,
+        contents: req.messages.map((m) => ({
+          role: m.role === "assistant" ? "model" : "user",
+          parts: [{ text: m.content }],
+        })),
+        config: {
+          systemInstruction: req.system ? { parts: [{ text: req.system }] } : undefined,
+          temperature: req.temperature ?? 0.1,
+          maxOutputTokens: req.maxOutputTokens,
+        },
+      });
+
+      let fullText = "";
+      for await (const chunk of responseStream) {
+        if (req.signal?.aborted) {
+          return;
+        }
+
+        const candidate = chunk.candidates?.[0];
+        if (candidate?.content?.parts) {
+          for (const part of candidate.content.parts) {
+            if ((part as any).functionCall) {
+              const fc = (part as any).functionCall;
+              yield {
+                type: "tool_call",
+                toolCall: {
+                  name: fc.name,
+                  args: fc.args || {},
+                },
+              };
+            } else if (part.text) {
+              fullText += part.text;
+              yield { type: "token", text: part.text };
+            }
+          }
+        }
+      }
+
+      const latencyMs = Date.now() - startTime;
+      const inputTokens = req.messages.reduce((acc, m) => acc + Math.round(m.content.length / 4), 0);
+      const outputTokens = Math.round(fullText.length / 4);
+      const costUsd = calculateCost(modelId, inputTokens, outputTokens);
+      const usage: Usage = { inputTokens, outputTokens, costUsd, latencyMs };
+
+      await recordLlmLog({
+        userId: req.userId,
+        requestId: req.requestId,
+        task: req.task,
+        provider: "gemini",
+        model: modelId,
+        promptVersion: req.promptVersion,
+        usage,
+        status: "ok",
+      });
+
+      yield { type: "done", usage };
+    } catch (err: any) {
+      if (req.signal?.aborted) {
+        return;
+      }
+      throw AppError.aiUnavailable(`Agent tool streaming failed: ${err?.message}`);
     }
   }
 

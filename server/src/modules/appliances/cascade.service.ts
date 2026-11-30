@@ -2,6 +2,7 @@ import { Types } from "mongoose";
 import { DocumentModel } from "../documents/document.model.js";
 import { deleteChunksByAppliance } from "../chunks/chunk.service.js";
 import { deleteChatByAppliance } from "../chat/chat.service.js";
+import { deleteDraftsByAppliance } from "../drafts/draft.service.js";
 import { getStorage } from "../../lib/storage/index.js";
 import { logger } from "../../lib/logger.js";
 
@@ -14,9 +15,10 @@ export async function cascadeDeleteAppliance(userId: string, applianceId: string
 
   const storage = getStorage();
 
-  // 1. Delete associated chunks and chat history
+  // 1. Delete associated chunks, chat history, and drafts
   await deleteChunksByAppliance(userId, applianceId);
   await deleteChatByAppliance(userId, applianceId);
+  await deleteDraftsByAppliance(userId, applianceId);
 
   // 2. Find and delete all documents attached to this appliance
   const docs = await DocumentModel.find({

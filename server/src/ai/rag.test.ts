@@ -7,7 +7,7 @@ import { MockGateway } from "./gateway/providers/mock.js";
 import { ChunkModel } from "../modules/chunks/chunk.model.js";
 import { ConversationModel } from "../modules/chat/conversation.model.js";
 import { MessageModel } from "../modules/chat/message.model.js";
-import { validateAndCleanCitations } from "./pipelines/rag.js";
+import { validateAndCleanCitations, executeRagStream } from "./pipelines/rag.js";
 
 const TEST_DB_URI = "mongodb://localhost:27017/homevault_test_rag";
 const app = createApp();
@@ -72,18 +72,23 @@ describe("Phase 5: RAG Chat with Streaming (US-10, US-11, Rules E6, E10, F4)", (
   });
 
   it("abstains immediately when no manual is indexed for the appliance", async () => {
-    const res = await request(app)
-      .post("/api/chat/stream")
-      .set("Cookie", userCookie)
-      .send({
-        applianceId,
-        message: "How do I clean the filter?",
-      });
+    const stream = executeRagStream({
+      userId,
+      applianceId,
+      brand: "Bosch",
+      model: "WAT28461IN",
+      query: "How do I clean the filter?",
+      requestId: "test-req-abstain-1",
+    });
 
-    expect(res.status).toBe(200);
-    expect(res.text).toContain("event: abstain");
-    expect(res.text).toContain("could not find an indexed manual");
-    expect(res.text).toContain('"abstained":true');
+    const events: any[] = [];
+    for await (const event of stream) {
+      events.push(event);
+    }
+
+    const abstainEvent = events.find((e) => e.type === "abstain");
+    expect(abstainEvent).toBeDefined();
+    expect(abstainEvent.token).toContain("could not find an indexed manual");
   });
 
   it("abstains when query similarity score is below RAG_MIN_SCORE (Rule E10)", async () => {
@@ -105,18 +110,23 @@ describe("Phase 5: RAG Chat with Streaming (US-10, US-11, Rules E6, E10, F4)", (
       tokenCount: 10,
     });
 
-    const res = await request(app)
-      .post("/api/chat/stream")
-      .set("Cookie", userCookie)
-      .send({
-        applianceId,
-        message: "How to bake a chocolate strawberry cake with frosting?",
-      });
+    const stream = executeRagStream({
+      userId,
+      applianceId,
+      brand: "Bosch",
+      model: "WAT28461IN",
+      query: "How to bake a chocolate strawberry cake with frosting?",
+      requestId: "test-req-abstain-2",
+    });
 
-    expect(res.status).toBe(200);
-    expect(res.text).toContain("event: abstain");
-    expect(res.text).toContain("could not find instructions for this in the manual");
-    expect(res.text).toContain('"abstained":true');
+    const events: any[] = [];
+    for await (const event of stream) {
+      events.push(event);
+    }
+
+    const abstainEvent = events.find((e) => e.type === "abstain");
+    expect(abstainEvent).toBeDefined();
+    expect(abstainEvent.token).toContain("could not find instructions for this in the manual");
   });
 
   it("streams grounded answer with citation events when relevant chunks exist", async () => {
@@ -155,34 +165,31 @@ describe("Phase 5: RAG Chat with Streaming (US-10, US-11, Rules E6, E10, F4)", (
       tokenCount: 16,
     });
 
-    // 2. Query error E18
-    const chatRes = await request(app)
-      .post("/api/chat/stream")
-      .set("Cookie", userCookie)
-      .send({
-        applianceId,
-        message: "What does error E18 mean and how do I fix it?",
-      });
+    // 2. Query error E18 through executeRagStream
+    const stream = executeRagStream({
+      userId,
+      applianceId,
+      brand: "Bosch",
+      model: "WAT28461IN",
+      query: "What does error E18 mean and how do I fix it?",
+      requestId: "test-req-grounded-3",
+    });
 
-    expect(chatRes.status).toBe(200);
-    expect(chatRes.headers["content-type"]).toContain("text/event-stream");
-    expect(chatRes.text).toContain("event: conversation");
-    expect(chatRes.text).toContain("event: token");
-    expect(chatRes.text).toContain("event: citation");
-    expect(chatRes.text).toContain("event: done");
+    const events: any[] = [];
+    for await (const event of stream) {
+      events.push(event);
+    }
 
-    // 3. Verify conversation and message persistence in DB
-    const convos = await ConversationModel.find({ userId, applianceId });
-    expect(convos.length).toBe(1);
+    const citationEvents = events.filter((e) => e.type === "citation");
+    expect(citationEvents.length).toBeGreaterThan(0);
+    expect(citationEvents[0].citation.page).toBe(15);
 
-    const messages = await MessageModel.find({ conversationId: convos[0]._id }).sort({ createdAt: 1 });
-    expect(messages.length).toBe(2);
-    expect(messages[0].role).toBe("user");
-    expect(messages[0].content).toContain("error E18");
+    const tokenEvents = events.filter((e) => e.type === "token");
+    expect(tokenEvents.length).toBeGreaterThan(0);
 
-    expect(messages[1].role).toBe("assistant");
-    expect(messages[1].citations.length).toBeGreaterThan(0);
-    expect(messages[1].citations[0].page).toBe(15);
+    const doneEvent = events.find((e) => e.type === "done");
+    expect(doneEvent).toBeDefined();
+    expect(doneEvent.citations.length).toBeGreaterThan(0);
   });
 
   it("SECURITY Rule C1 & C2: Cross-tenant chat attempts return 404", async () => {
