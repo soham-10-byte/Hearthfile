@@ -10,6 +10,9 @@ import { authRouter } from "./modules/auth/auth.routes.js";
 import { applianceRouter } from "./modules/appliances/appliance.routes.js";
 import { documentRouter } from "./modules/documents/document.routes.js";
 import { chatRouter } from "./modules/chat/chat.routes.js";
+import { notificationRouter, reminderRouter } from "./modules/reminders/reminder.routes.js";
+import { draftRouter } from "./modules/drafts/draft.routes.js";
+import { userRouter } from "./modules/user/user.routes.js";
 
 export function createApp(customRoutes?: (app: Express) => void): Express {
   const app = express();
@@ -50,6 +53,10 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
   app.use("/api/appliances", applianceRouter);
   app.use("/api/documents", documentRouter);
   app.use("/api/chat", chatRouter);
+  app.use("/api/notifications", notificationRouter);
+  app.use("/api/reminders", reminderRouter);
+  app.use("/api/drafts", draftRouter);
+  app.use("/api/user", userRouter);
 
   // Optional custom / test routes injected before the 404 handler
   if (customRoutes) {

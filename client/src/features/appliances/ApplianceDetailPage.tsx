@@ -18,6 +18,7 @@ import {
   AlertCircle,
   Loader2,
   Search,
+  Mail,
 } from "lucide-react";
 import { ApplianceDTO, UpdateApplianceInput, DocumentKind } from "@homevault/shared";
 import { apiFetch } from "../../lib/api";
@@ -197,6 +198,13 @@ export function ApplianceDetailPage() {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <Link
+              to="/drafts"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted hover:text-text hover:bg-bg transition-colors"
+            >
+              <Mail className="w-3.5 h-3.5 text-primary" />
+              <span>Service Drafts</span>
+            </Link>
             <button
               onClick={() => setIsEditModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted hover:text-text hover:bg-bg transition-colors"

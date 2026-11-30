@@ -8,6 +8,8 @@ import { RegisterPage } from "./features/auth/RegisterPage";
 import { DashboardPage } from "./features/appliances/DashboardPage";
 import { ApplianceDetailPage } from "./features/appliances/ApplianceDetailPage";
 import { ExtractionReviewPage } from "./features/documents/ExtractionReviewPage";
+import { DraftsPage } from "./features/drafts/DraftsPage";
+import { SettingsPage } from "./features/settings/SettingsPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -102,6 +104,22 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <ExtractionReviewPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/drafts"
+              element={
+                <ProtectedRoute>
+                  <DraftsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/settings"
+              element={
+                <ProtectedRoute>
+                  <SettingsPage />
                 </ProtectedRoute>
               }
             />
