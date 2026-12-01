@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileTypeFromBuffer } from "file-type";
 import { Types } from "mongoose";
-import { DocumentKind } from "@homevault/shared";
+import { DocumentKind, ExtractionData } from "@homevault/shared";
 import { DocumentModel, IDocument } from "./document.model.js";
 import { ApplianceModel } from "../appliances/appliance.model.js";
 import { scoped } from "../../lib/scoped.js";
@@ -28,6 +28,16 @@ export interface DocumentDTO {
     message: string;
     at: string;
   } | null;
+  extraction?: {
+    data: ExtractionData;
+    confidence: Record<string, number>;
+    promptVersion: string;
+    model: string;
+  } | null;
+  manualStats?: {
+    pages: number;
+    chunks: number;
+  } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -50,6 +60,8 @@ function toDTO(doc: IDocument): DocumentDTO {
             at: new Date(doc.failure.at).toISOString(),
           }
         : null,
+    extraction: doc.extraction ?? null,
+    manualStats: doc.manualStats ?? null,
     createdAt: (doc.createdAt ? new Date(doc.createdAt) : new Date()).toISOString(),
     updatedAt: (doc.updatedAt ? new Date(doc.updatedAt) : new Date()).toISOString(),
   };

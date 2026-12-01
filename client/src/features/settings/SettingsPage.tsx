@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import {
   Settings as SettingsIcon,
   Bell,
@@ -11,6 +11,7 @@ import {
   Save,
   Globe,
   User,
+  Activity,
 } from "lucide-react";
 import { apiFetch } from "../../lib/api";
 import { useAuth } from "../auth/AuthContext";
@@ -244,6 +245,25 @@ export function SettingsPage() {
           <Download className="w-3.5 h-3.5" />
           <span>Export All Data (JSON)</span>
         </button>
+      </div>
+
+      {/* Observability Dashboard Shortcut */}
+      <div className="bg-surface rounded-xl border border-border p-6 shadow-sm flex items-center justify-between gap-4">
+        <div>
+          <h3 className="text-sm font-bold text-text flex items-center gap-2">
+            <Activity className="w-4 h-4 text-primary" />
+            <span>AI Observability &amp; Token Telemetry</span>
+          </h3>
+          <p className="text-xs text-muted mt-1">
+            Inspect LLM gateway call logs, daily token budget usage, latency percentiles, and abstain metrics.
+          </p>
+        </div>
+        <Link
+          to="/admin/llm-usage"
+          className="px-4 py-2.5 rounded-lg border border-border hover:bg-bg text-xs font-semibold text-text transition-colors shrink-0"
+        >
+          Open Telemetry
+        </Link>
       </div>
 
       {/* Danger Zone: Account Deletion (US-16) */}

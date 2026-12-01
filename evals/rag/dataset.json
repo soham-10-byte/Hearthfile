@@ -1,0 +1,92 @@
+{
+  "manuals": [
+    {
+      "key": "bosch_washer",
+      "brand": "Bosch",
+      "model": "WAT28461IN",
+      "category": "washing_machine",
+      "pages": [
+        { "page": 1, "section": "Safety Instructions", "text": "Safety Precautions: Never touch the power plug with wet hands. Unplug the washing machine before performing cleaning or maintenance. Do not allow children to play near the rotating drum or control panel." },
+        { "page": 2, "section": "Installation & Leveling", "text": "Installation Guide: Remove all 4 transit bolts from the rear panel before first use using a 13mm wrench. Connect the cold water supply hose to a tap with water pressure between 1 bar and 10 bar. Adjust the 4 feet until the machine sits level." },
+        { "page": 3, "section": "Detergent Drawer", "text": "Dispenser Compartments: Compartment II is for main wash detergent, Compartment I is for pre-wash, and the middle flower compartment is for liquid fabric softener. Do not exceed the MAX mark in the softener tray." },
+        { "page": 4, "section": "Program Overview", "text": "Wash Programs: Cottons supports up to 90 degrees Celsius at 1400 RPM max spin. Delicates/Silk uses 30 degrees Celsius with gentle drum action at 600 RPM. Express 15/30 finishes lightly soiled loads up to 2kg in 15 or 30 minutes." },
+        { "page": 5, "section": "Child Lock", "text": "Activating Child Lock: To prevent accidental changes during a cycle, press and hold both Temperature and Spin Speed buttons simultaneously for 3 seconds until the key symbol lights up on the display." },
+        { "page": 6, "section": "Error Codes E18 & E29", "text": "Troubleshooting Error Codes: Error E18 indicates drain pump blockage or kinked drain hose; pumping time exceeded 6 minutes. Error E29 indicates insufficient water inlet pressure or closed water faucet." },
+        { "page": 7, "section": "Cleaning the Drain Pump", "text": "Maintenance Drain Pump Filter: Switch off and unplug the appliance. Open the bottom right service flap. Pull out the emergency drain hose to drain residual water into a shallow tray, then unscrew the pump cap counterclockwise and remove lint, coins, or buttons." },
+        { "page": 8, "section": "Error Codes E17 & E32", "text": "Door & Unbalance Errors: Error E17 occurs when water intake times out due to clogged inlet mesh filter. Error E32 indicates unbalanced laundry load detected during spin; redistribute heavy towels or blankets evenly inside the drum." },
+        { "page": 9, "section": "Drum Clean & Descaling", "text": "Drum Maintenance: Run the Drum Clean cycle empty once every 30 washes at 90 degrees Celsius using washing machine descaler powder to eliminate odors and limescale buildup." },
+        { "page": 10, "section": "Technical Specifications", "text": "Specifications WAT28461IN: Rated capacity 8.0 kg cotton. Power consumption 2300W, 220-240V AC 50Hz. Maximum spin speed 1400 RPM. Dimensions 848 x 598 x 590 mm. Weight 71 kg." }
+      ]
+    },
+    {
+      "key": "daikin_ac",
+      "brand": "Daikin",
+      "model": "FTKF50TV",
+      "category": "ac",
+      "pages": [
+        { "page": 1, "section": "Safety Guidelines", "text": "Air Conditioner Safety: Uses R32 flammable refrigerant. Installation and refrigerant recharging must only be performed by certified HVAC technicians. Do not insert fingers or sticks into the air outlet louvers." },
+        { "page": 2, "section": "Remote Control Basics", "text": "Remote Modes: Press MODE to cycle between Cool, Dry, Fan Only, and Econo modes. Press TEMP arrows to set target temperature between 18 and 32 degrees Celsius. Powerful mode runs the compressor at maximum frequency for 20 minutes." },
+        { "page": 3, "section": "Air Filter Cleaning", "text": "Cleaning Air Filters: Clean the titanium apatite and dust mesh filters every 2 weeks. Open the front grille panel, lift filters upward to detach, vacuum dust or rinse with lukewarm water, and dry completely in shade before reinstalling." },
+        { "page": 4, "section": "Error Codes U4 & U0", "text": "Diagnostic Fault Codes: Code U4 indicates communication failure between the indoor unit and outdoor unit wiring terminals. Code U0 indicates low R32 refrigerant gas shortage or thermal expansion leak." },
+        { "page": 5, "section": "Error Codes E5 & F3", "text": "Compressor & Pipe Errors: Code E5 indicates inverter compressor motor overload lock. Code F3 indicates abnormally high discharge pipe temperature above 110 degrees Celsius caused by blocked outdoor condenser fins." },
+        { "page": 6, "section": "Sleep & Timer Modes", "text": "Sleep Timer Function: Pressing GOOD SLEEP automatically raises setpoint by 0.5 degrees Celsius every hour up to 2 degrees total to prevent overcooling at night and reduce energy usage." },
+        { "page": 7, "section": "Self-Diagnosis Procedure", "text": "Reading Fault Code on Remote: Hold the CANCEL button on the wireless remote for 5 seconds until 00 blinks. Press CANCEL repeatedly until a long continuous beep sounds, then read the two-character fault code on the LCD screen." },
+        { "page": 8, "section": "Outdoor Unit Maintenance", "text": "Outdoor Condenser Care: Ensure at least 30 cm clearance behind and 50 cm on the sides of the outdoor condenser unit. Rinse aluminum fins gently from top to bottom with low-pressure water every 6 months." },
+        { "page": 9, "section": "Water Leakage & Drain Pipe", "text": "Indoor Water Dripping: If water drips from the indoor unit, inspect the condensate drain hose for algae clogs or upward kinks preventing gravity drainage. Flush drain tray with mild warm water." },
+        { "page": 10, "section": "Technical Data FTKF50TV", "text": "Specifications FTKF50TV: Cooling capacity 5.0 kW (17100 BTU/h, 1.5 Ton). Refrigerant charge R32 0.78 kg. Indoor noise level 31 to 44 dBA. Power supply 230V single phase 50Hz, 15A breaker required." }
+      ]
+    },
+    {
+      "key": "lg_fridge",
+      "brand": "LG",
+      "model": "GL-T432APZY",
+      "category": "refrigerator",
+      "pages": [
+        { "page": 1, "section": "Safety & Placement", "text": "Refrigerator Placement Safety: Allow at least 5 cm air gap on the back and sides for proper condenser heat dissipation. After transport, wait 4 hours upright before plugging into the wall socket so compressor oil settles." },
+        { "page": 2, "section": "Temperature Controls", "text": "Digital Control Panel: Default fresh food refrigerator compartment setpoint is 3 degrees Celsius (range 1 to 7 C). Default freezer setpoint is minus 19 degrees Celsius (range minus 14 to minus 23 C)." },
+        { "page": 3, "section": "Door Cooling & Express Freeze", "text": "Cooling Features: Press Express Freeze to rapidly chill ice trays and frozen meat for 24 hours; it turns off automatically afterward. Door Cooling+ vents near the front seal chill door bottle racks 35 percent faster." },
+        { "page": 4, "section": "Error Codes Er FF & Er dH", "text": "Refrigerator Error Display: Code Er FF indicates freezer fan motor failure or ice buildup obstructing the fan blade. Code Er dH indicates defrost heater circuit failure failing to melt evaporator frost." },
+        { "page": 5, "section": "Error Codes Er CO & Er rF", "text": "Communication & Sensor Errors: Code Er CO indicates communication error between main PCB board and door display. Code Er rF indicates refrigerator compartment fan malfunction." },
+        { "page": 6, "section": "Vacation & Convertible Mode", "text": "Convertible Freezer Mode: Hold the Convertible button for 3 seconds to switch the freezer compartment into a regular 4 degree Celsius fridge space for extra vegetable storage during parties." },
+        { "page": 7, "section": "Door Gasket & Seal Cleaning", "text": "Door Gasket Care: Wipe rubber magnetic door gaskets monthly with warm water and mild dish soap, then dry thoroughly. Weak or dirty gaskets cause frost accumulation and higher compressor electricity draw." },
+        { "page": 8, "section": "Deodorizer & Hygiene Fresh", "text": "Hygiene Fresh+ Filter: The internal multi-stage air filter neutralizes fish and onion odors. Set the Hygiene Fresh fan mode to Auto or Power on the control panel." },
+        { "page": 9, "section": "Power Outage Guidance", "text": "Power Failure Advice: Keep both doors closed during a power outage; properly insulated food remains safely frozen for up to 12 hours. Discard thawed perishable dairy if internal temperature exceeds 4 degrees Celsius." },
+        { "page": 10, "section": "Technical Specs GL-T432APZY", "text": "Specifications GL-T432APZY: Gross capacity 437 Liters (Net 412 L). Inverter Linear Compressor Smart Inverter. Energy rating 3 Star. Voltage stabilizer free operation 100V to 310V AC." }
+      ]
+    }
+  ],
+  "qa": [
+    { "id": "rag-01", "manualKey": "bosch_washer", "question": "What does error code E18 mean on my Bosch washer?", "expectedPage": 6, "expectedKeywords": ["drain pump", "blockage", "hose"] },
+    { "id": "rag-02", "manualKey": "bosch_washer", "question": "How do I activate Child Lock mode?", "expectedPage": 5, "expectedKeywords": ["Temperature", "Spin Speed", "3 seconds"] },
+    { "id": "rag-03", "manualKey": "bosch_washer", "question": "How should I clean the drain pump filter and drain residual water?", "expectedPage": 7, "expectedKeywords": ["emergency drain hose", "counterclockwise", "lint"] },
+    { "id": "rag-04", "manualKey": "bosch_washer", "question": "Why does error E29 appear and what causes it?", "expectedPage": 6, "expectedKeywords": ["water", "pressure", "faucet"] },
+    { "id": "rag-05", "manualKey": "bosch_washer", "question": "What should I do before first use regarding transit bolts?", "expectedPage": 2, "expectedKeywords": ["4 transit bolts", "13mm wrench"] },
+    { "id": "rag-06", "manualKey": "bosch_washer", "question": "Which detergent drawer compartment is for fabric softener?", "expectedPage": 3, "expectedKeywords": ["flower", "softener", "MAX"] },
+    { "id": "rag-07", "manualKey": "bosch_washer", "question": "What is the maximum spin speed and rated capacity of WAT28461IN?", "expectedPage": 10, "expectedKeywords": ["1400 RPM", "8.0 kg"] },
+    { "id": "rag-08", "manualKey": "bosch_washer", "question": "How often should I run the Drum Clean cycle?", "expectedPage": 9, "expectedKeywords": ["30 washes", "90 degrees", "descaler"] },
+    { "id": "rag-09", "manualKey": "bosch_washer", "question": "What causes error code E32 during spin?", "expectedPage": 8, "expectedKeywords": ["unbalanced", "redistribute"] },
+    { "id": "rag-10", "manualKey": "bosch_washer", "question": "What water pressure range is required for installation?", "expectedPage": 2, "expectedKeywords": ["1 bar", "10 bar"] },
+
+    { "id": "rag-11", "manualKey": "daikin_ac", "question": "What does fault code U4 mean on the Daikin air conditioner?", "expectedPage": 4, "expectedKeywords": ["communication failure", "indoor", "outdoor"] },
+    { "id": "rag-12", "manualKey": "daikin_ac", "question": "How often should I clean the titanium apatite air filters and how should I dry them?", "expectedPage": 3, "expectedKeywords": ["2 weeks", "shade"] },
+    { "id": "rag-13", "manualKey": "daikin_ac", "question": "What indicates low R32 refrigerant shortage?", "expectedPage": 4, "expectedKeywords": ["U0", "refrigerant", "leak"] },
+    { "id": "rag-14", "manualKey": "daikin_ac", "question": "How do I retrieve fault codes using the wireless remote CANCEL button?", "expectedPage": 7, "expectedKeywords": ["CANCEL", "5 seconds", "beep"] },
+    { "id": "rag-15", "manualKey": "daikin_ac", "question": "Why is water dripping from the indoor AC unit?", "expectedPage": 9, "expectedKeywords": ["condensate drain hose", "algae", "kinks"] },
+    { "id": "rag-16", "manualKey": "daikin_ac", "question": "How much clearance does the outdoor condenser unit require?", "expectedPage": 8, "expectedKeywords": ["30 cm", "50 cm"] },
+    { "id": "rag-17", "manualKey": "daikin_ac", "question": "What does error code F3 indicate?", "expectedPage": 5, "expectedKeywords": ["discharge pipe", "110 degrees", "condenser fins"] },
+    { "id": "rag-18", "manualKey": "daikin_ac", "question": "How does GOOD SLEEP mode adjust temperature?", "expectedPage": 6, "expectedKeywords": ["0.5 degrees", "2 degrees"] },
+    { "id": "rag-19", "manualKey": "daikin_ac", "question": "What is the cooling capacity and breaker requirement of FTKF50TV?", "expectedPage": 10, "expectedKeywords": ["5.0 kW", "15A breaker"] },
+    { "id": "rag-20", "manualKey": "daikin_ac", "question": "How long does Powerful mode run the compressor at max frequency?", "expectedPage": 2, "expectedKeywords": ["20 minutes", "Powerful"] },
+
+    { "id": "rag-21", "manualKey": "lg_fridge", "question": "What does error code Er FF mean on the LG refrigerator?", "expectedPage": 4, "expectedKeywords": ["freezer fan", "ice buildup"] },
+    { "id": "rag-22", "manualKey": "lg_fridge", "question": "How long must I wait before plugging in the refrigerator after moving it?", "expectedPage": 1, "expectedKeywords": ["4 hours", "compressor oil"] },
+    { "id": "rag-23", "manualKey": "lg_fridge", "question": "How do I switch the freezer compartment into Convertible fridge space?", "expectedPage": 6, "expectedKeywords": ["Convertible", "3 seconds", "4 degree"] },
+    { "id": "rag-24", "manualKey": "lg_fridge", "question": "What are the default refrigerator and freezer temperatures?", "expectedPage": 2, "expectedKeywords": ["3 degrees", "minus 19"] },
+    { "id": "rag-25", "manualKey": "lg_fridge", "question": "What does Express Freeze do and how long does it stay active?", "expectedPage": 3, "expectedKeywords": ["24 hours", "automatically"] },
+    { "id": "rag-26", "manualKey": "lg_fridge", "question": "How should I clean the rubber door gaskets?", "expectedPage": 7, "expectedKeywords": ["monthly", "mild dish soap"] },
+    { "id": "rag-27", "manualKey": "lg_fridge", "question": "What does error code Er dH indicate?", "expectedPage": 4, "expectedKeywords": ["defrost heater", "frost"] },
+    { "id": "rag-28", "manualKey": "lg_fridge", "question": "Does GL-T432APZY require an external voltage stabilizer?", "expectedPage": 10, "expectedKeywords": ["stabilizer free", "100V", "310V"] },
+    { "id": "rag-29", "manualKey": "lg_fridge", "question": "How long does food stay safely frozen during a power outage?", "expectedPage": 9, "expectedKeywords": ["12 hours", "doors closed"] },
+    { "id": "rag-30", "manualKey": "lg_fridge", "question": "What does error code Er CO indicate?", "expectedPage": 5, "expectedKeywords": ["communication", "PCB", "display"] }
+  ]
+}

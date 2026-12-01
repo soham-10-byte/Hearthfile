@@ -1,0 +1,42 @@
+{
+  "timestamp": "2026-12-01T11:32:30.316Z",
+  "mode": "mock",
+  "extraction": {
+    "provider": "mock-heuristic",
+    "totalDocuments": 30,
+    "fieldAccuracy": {
+      "brand": 100,
+      "model": 100,
+      "serialNumber": 100,
+      "category": 36.7,
+      "purchaseDate": 100,
+      "warrantyMonths": 100,
+      "amount": 100,
+      "overallKeyFields": 100
+    },
+    "avgLatencyMs": 1.3,
+    "failures": 0
+  },
+  "rag": {
+    "provider": "mock",
+    "totalQuestions": 30,
+    "hitAt1": 90,
+    "hitAt5": 100,
+    "mrr": 0.944,
+    "citationCorrectness": 83.3,
+    "faithfulness": 83.3,
+    "avgLatencyMs": 10
+  },
+  "abstention": {
+    "provider": "mock",
+    "ragMinScore": 0.62,
+    "totalUnanswerable": 15,
+    "correctlyAbstained": 15,
+    "trueAbstainRate": 100,
+    "controlAnswerable": 3,
+    "falseAbstentions": 0,
+    "falseAbstainRate": 0,
+    "maxUnanswerableScore": 0.606,
+    "minControlScore": 0.683
+  }
+}

@@ -13,6 +13,7 @@ import {
 import { calculateCost } from "../pricing.js";
 import { recordLlmLog } from "../logger.js";
 import { withRetry } from "../retry.js";
+import { checkDailyTokenBudget, recordTokenUsage } from "../budget.js";
 import { env } from "../../../config/env.js";
 import { AppError } from "../../../lib/errors.js";
 import { logger } from "../../../lib/logger.js";
@@ -50,6 +51,8 @@ export class GeminiGateway implements LLMGateway {
   }): Promise<{ text: string; usage: Usage }> {
     const startTime = Date.now();
     const modelId = this.resolveModel(req.model);
+
+    await checkDailyTokenBudget(req.userId);
 
     try {
       const response = await withRetry(
@@ -90,6 +93,7 @@ export class GeminiGateway implements LLMGateway {
         usage,
         status: "ok",
       });
+      await recordTokenUsage(req.userId, inputTokens + outputTokens);
 
       return { text, usage };
     } catch (err: any) {
@@ -122,6 +126,8 @@ export class GeminiGateway implements LLMGateway {
   }): Promise<{ data: T; usage: Usage }> {
     const startTime = Date.now();
     const modelId = this.resolveModel(req.model);
+
+    await checkDailyTokenBudget(req.userId);
 
     try {
       const response = await withRetry(
@@ -171,6 +177,7 @@ export class GeminiGateway implements LLMGateway {
         usage,
         status: "ok",
       });
+      await recordTokenUsage(req.userId, inputTokens + outputTokens);
 
       return { data: validated, usage };
     } catch (err: any) {
@@ -204,6 +211,8 @@ export class GeminiGateway implements LLMGateway {
   }): AsyncIterable<StreamChunk> {
     const startTime = Date.now();
     const modelId = this.resolveModel(req.model);
+
+    await checkDailyTokenBudget(req.userId);
 
     try {
       const responseStream = await this.ai.models.generateContentStream({
@@ -249,6 +258,7 @@ export class GeminiGateway implements LLMGateway {
         usage,
         status: "ok",
       });
+      await recordTokenUsage(req.userId, inputTokens + outputTokens);
 
       yield { token: "", isComplete: true, usage };
     } catch (err: any) {
@@ -286,6 +296,8 @@ export class GeminiGateway implements LLMGateway {
   }): AsyncIterable<AgentStreamChunk> {
     const startTime = Date.now();
     const modelId = this.resolveModel(req.model);
+
+    await checkDailyTokenBudget(req.userId);
 
     try {
       const responseStream = await this.ai.models.generateContentStream({
@@ -343,6 +355,7 @@ export class GeminiGateway implements LLMGateway {
         usage,
         status: "ok",
       });
+      await recordTokenUsage(req.userId, inputTokens + outputTokens);
 
       yield { type: "done", usage };
     } catch (err: any) {

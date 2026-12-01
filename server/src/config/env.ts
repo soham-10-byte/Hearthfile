@@ -38,7 +38,7 @@ const EnvSchema = z.object({
   EMBEDDING_DIM: z.coerce.number().default(768),
 
   RAG_TOP_K: z.coerce.number().default(6),
-  RAG_MIN_SCORE: z.coerce.number().default(0.55),
+  RAG_MIN_SCORE: z.coerce.number().default(0.62),
   AGENT_MAX_STEPS: z.coerce.number().default(5),
   USER_DAILY_TOKEN_BUDGET: z.coerce.number().default(200000),
   MAX_UPLOAD_MB: z.coerce.number().default(15),

@@ -11,6 +11,7 @@ import {
   saveAssistantMessage,
 } from "./chat.service.js";
 import { runAgentLoop } from "../../ai/agent/loop.js";
+import { checkDailyTokenBudget } from "../../ai/gateway/budget.js";
 import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { ChatMessage } from "../../ai/gateway/types.js";
@@ -26,8 +27,9 @@ export async function handleStreamChat(req: Request, res: Response, next: NextFu
   try {
     const input = SendChatMessageSchema.parse(req.body);
 
-    // 1. Validate tenant access to appliance (Rule C1 & C2)
+    // 1. Validate tenant access to appliance (Rule C1 & C2) & daily AI budget (Rule E11)
     await getApplianceById(userId, input.applianceId);
+    await checkDailyTokenBudget(userId);
 
     // 2. Get or create conversation
     const conversation = await getOrCreateConversation(

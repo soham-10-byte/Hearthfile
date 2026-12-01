@@ -24,3 +24,4 @@ coverage/
 .vitest/
 playwright-report/
 test-results/
+debug.log

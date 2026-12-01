@@ -10,6 +10,7 @@ import {
   handleRetryDocument,
 } from "./document.controller.js";
 import { requireAuth } from "../../middleware/auth.js";
+import { uploadRateLimiter } from "../../middleware/rateLimit.js";
 import { env } from "../../config/env.js";
 
 const upload = multer({
@@ -23,7 +24,7 @@ const router = Router();
 
 router.use(requireAuth);
 
-router.post("/", upload.single("file"), handleUploadDocument);
+router.post("/", uploadRateLimiter, upload.single("file"), handleUploadDocument);
 router.get("/", handleListDocuments);
 router.get("/:id", handleGetDocument);
 router.post("/:id/confirm", handleConfirmDocument);

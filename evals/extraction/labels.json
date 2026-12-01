@@ -1,0 +1,152 @@
+[
+  {
+    "id": "ext-01",
+    "documentText": "TAX INVOICE\nSeller: Croma Electronics\nInvoice No: CRM-2025-88412\nDate: 2025-02-14\nItem: LG 7Kg Front Load Washing Machine\nBrand: LG\nModel: FHM1207SDM\nSerial No: SN-LG-449012\nTotal Amount: INR 31990\nWarranty: 24 months comprehensive warranty",
+    "expected": { "brand": "LG", "model": "FHM1207SDM", "serialNumber": "SN-LG-449012", "category": "washing_machine", "purchaseDate": "2025-02-14", "warrantyMonths": 24, "amount": 31990 }
+  },
+  {
+    "id": "ext-02",
+    "documentText": "RETAIL INVOICE\nAmazon Retail India\nInvoice #: AMZ-990123\nOrder Date: 15/03/2025\nProduct: Samsung 1.5 Ton 5 Star Split AC\nBrand: Samsung\nModel No: AR18CY5AMWK\nSerial: SAMAC88210\nPrice: Rs. 42500\nManufacturer Warranty: 1 Year",
+    "expected": { "brand": "Samsung", "model": "AR18CY5AMWK", "serialNumber": "SAMAC88210", "category": "ac", "purchaseDate": "2025-03-15", "warrantyMonths": 12, "amount": 42500 }
+  },
+  {
+    "id": "ext-03",
+    "documentText": "BOSCH HOME APPLIANCES RECEIPT\nStore: Reliance Digital\nBill Number: RD-77310\nPurchase Date: 2024-11-05\nProduct: Bosch Serie 6 Dishwasher\nBrand: Bosch\nModel: SMS66GI01I\nSerial Number: BSH993102X\nAmount Paid: 48000 INR\nWarranty Period: 24 months",
+    "expected": { "brand": "Bosch", "model": "SMS66GI01I", "serialNumber": "BSH993102X", "category": "dishwasher", "purchaseDate": "2024-11-05", "warrantyMonths": 24, "amount": 48000 }
+  },
+  {
+    "id": "ext-04",
+    "documentText": "WARRANTY CERTIFICATE\nBrand: Daikin\nAppliance: Inverter Split Air Conditioner\nModel: FTKF50TV\nSerial No: DKN50TV991\nDate of Purchase: 2025-01-20\nDealer: Vijay Sales\nInvoice: VS-10291\nCoverage: 12 months on unit",
+    "expected": { "brand": "Daikin", "model": "FTKF50TV", "serialNumber": "DKN50TV991", "category": "ac", "purchaseDate": "2025-01-20", "warrantyMonths": 12, "amount": null }
+  },
+  {
+    "id": "ext-05",
+    "documentText": "FLIPKART SUPERMART INVOICE\nSeller: SuperComNet\nInvoice ID: FKT-55410\nDate: 2024-08-10\nDescription: Whirlpool 265L Double Door Refrigerator\nBrand: Whirlpool\nModel: IF INV CNV 278\nSerial Number: Not Mentioned\nGrand Total: 26490 INR\nWarranty: 12 months",
+    "expected": { "brand": "Whirlpool", "model": "IF INV CNV 278", "serialNumber": null, "category": "refrigerator", "purchaseDate": "2024-08-10", "warrantyMonths": 12, "amount": 26490 }
+  },
+  {
+    "id": "ext-06",
+    "documentText": "SONY CENTER OFFICIAL BILL\nSeller: Sony Center Koramangala\nInvoice No: SC-2024-312\nPurchase Date: 2024-10-28\nItem: Sony Bravia 55 inch 4K OLED TV\nBrand: Sony\nModel: XR-55A80L\nSerial No: SNY-5588123\nAmount: 139990 INR\nWarranty: 1+1 year extended (24 months)",
+    "expected": { "brand": "Sony", "model": "XR-55A80L", "serialNumber": "SNY-5588123", "category": "tv", "purchaseDate": "2024-10-28", "warrantyMonths": 24, "amount": 139990 }
+  },
+  {
+    "id": "ext-07",
+    "documentText": "TAX INVOICE\nVendor: Panasonic Brand Shop\nBill No: PAN-4012\nDate: 2025-04-02\nProduct: Panasonic 27L Convection Microwave Oven\nBrand: Panasonic\nModel: NN-CT645BFDG\nSerial: PAN6450019\nAmount: 12990 INR\nWarranty: 12 months",
+    "expected": { "brand": "Panasonic", "model": "NN-CT645BFDG", "serialNumber": "PAN6450019", "category": "microwave", "purchaseDate": "2025-04-02", "warrantyMonths": 12, "amount": 12990 }
+  },
+  {
+    "id": "ext-08",
+    "documentText": "KENT RO SYSTEMS BILL\nSeller: Kent Authorized Dealer\nInvoice: KNT-8891\nPurchase Date: 2025-01-05\nItem: Kent Grand Plus Water Purifier\nBrand: Kent\nModel: 11099\nSerial No: KNT11099GP\nTotal: 18500 INR\nWarranty: 12 months",
+    "expected": { "brand": "Kent", "model": "11099", "serialNumber": "KNT11099GP", "category": "water_purifier", "purchaseDate": "2025-01-05", "warrantyMonths": 12, "amount": 18500 }
+  },
+  {
+    "id": "ext-09",
+    "documentText": "AO SMITH WATER HEATER RECEIPT\nRetailer: HomeTown Appliances\nInvoice No: HT-2024-119\nDate: 2024-12-12\nProduct: AO Smith HSE-VAS 25L Geyser\nBrand: AO Smith\nModel: HSE-VAS-025\nSerial: AOS25L881\nPrice: 8999 INR\nWarranty: 24 months comprehensive",
+    "expected": { "brand": "AO Smith", "model": "HSE-VAS-025", "serialNumber": "AOS25L881", "category": "geyser", "purchaseDate": "2024-12-12", "warrantyMonths": 24, "amount": 8999 }
+  },
+  {
+    "id": "ext-10",
+    "documentText": "DYSON STORE RECEIPT\nSeller: Dyson India Direct\nOrder #: DYS-77412\nDate: 2025-05-11\nProduct: Dyson V12 Detect Slim Vacuum Cleaner\nBrand: Dyson\nModel: SV46\nSerial No: DYS-SV46-9012\nTotal Paid: 55900 INR\nWarranty: 24 months",
+    "expected": { "brand": "Dyson", "model": "SV46", "serialNumber": "DYS-SV46-9012", "category": "vacuum", "purchaseDate": "2025-05-11", "warrantyMonths": 24, "amount": 55900 }
+  },
+  {
+    "id": "ext-11",
+    "documentText": "IFB APPLIANCES INVOICE\nSeller: IFB Point Indiranagar\nInvoice No: IFB-33019\nPurchase Date: 2024-09-18\nItem: IFB Senator 8Kg Washer\nBrand: IFB\nModel: SENATOR-MXS-8014\nSerial No: IFB8014772\nAmount: 36500 INR\nWarranty: 48 months",
+    "expected": { "brand": "IFB", "model": "SENATOR-MXS-8014", "serialNumber": "IFB8014772", "category": "washing_machine", "purchaseDate": "2024-09-18", "warrantyMonths": 48, "amount": 36500 }
+  },
+  {
+    "id": "ext-12",
+    "documentText": "FABER KITCHEN STUDIO\nInvoice: FBR-9011\nDate: 2024-07-22\nItem: Faber 60cm Auto-Clean Chimney\nBrand: Faber\nModel: HOOD-CREST-60\nSerial: FBR60C1120\nTotal: 14500 INR\nWarranty: 12 months",
+    "expected": { "brand": "Faber", "model": "HOOD-CREST-60", "serialNumber": "FBR60C1120", "category": "chimney", "purchaseDate": "2024-07-22", "warrantyMonths": 12, "amount": 14500 }
+  },
+  {
+    "id": "ext-13",
+    "documentText": "PREETHI KITCHEN APPLIANCES BILL\nStore: Sathya Agencies\nBill #: SA-6652\nDate: 2025-03-01\nProduct: Preethi Zodiac Mixer Grinder\nBrand: Preethi\nModel: MG-218\nSerial No: PRT218904\nAmount: 8450 INR\nWarranty: 24 months",
+    "expected": { "brand": "Preethi", "model": "MG-218", "serialNumber": "PRT218904", "category": "mixer", "purchaseDate": "2025-03-01", "warrantyMonths": 24, "amount": 8450 }
+  },
+  {
+    "id": "ext-14",
+    "documentText": "VOLTAS BRAND STORE\nInvoice No: VLT-1920\nPurchase Date: 2025-04-18\nItem: Voltas 1.5 Ton Window AC\nBrand: Voltas\nModel: 183-VECTRA\nSerial: VLT1835501\nPrice: 29990 INR\nWarranty: 12 months",
+    "expected": { "brand": "Voltas", "model": "183-VECTRA", "serialNumber": "VLT1835501", "category": "ac", "purchaseDate": "2025-04-18", "warrantyMonths": 12, "amount": 29990 }
+  },
+  {
+    "id": "ext-15",
+    "documentText": "HAIER INDIA RETAIL\nBill No: HR-5582\nDate: 2024-06-14\nProduct: Haier 328L Bottom Mounted Refrigerator\nBrand: Haier\nModel: HRB-3404BS\nSerial Number: HRB3404998\nAmount: 34990 INR\nWarranty: 24 months",
+    "expected": { "brand": "Haier", "model": "HRB-3404BS", "serialNumber": "HRB3404998", "category": "refrigerator", "purchaseDate": "2024-06-14", "warrantyMonths": 24, "amount": 34990 }
+  },
+  {
+    "id": "ext-16",
+    "documentText": "LG BRAND SHOP\nInvoice: LGB-11820\nPurchase Date: 2025-02-25\nProduct: LG 65 Inch QNED Smart TV\nBrand: LG\nModel: 65QNED83SRA\nSerial No: LG65QN8301\nAmount: 109990 INR\nWarranty: 36 months",
+    "expected": { "brand": "LG", "model": "65QNED83SRA", "serialNumber": "LG65QN8301", "category": "tv", "purchaseDate": "2025-02-25", "warrantyMonths": 36, "amount": 109990 }
+  },
+  {
+    "id": "ext-17",
+    "documentText": "EUREKA FORBES DIRECT\nInvoice No: EF-44102\nDate: 2024-11-30\nItem: Aquaguard Aura RO Water Purifier\nBrand: Aquaguard\nModel: AURA-RO-UV\nSerial: AQG991044\nPrice: 15999 INR\nWarranty: 12 months",
+    "expected": { "brand": "Aquaguard", "model": "AURA-RO-UV", "serialNumber": "AQG991044", "category": "water_purifier", "purchaseDate": "2024-11-30", "warrantyMonths": 12, "amount": 15999 }
+  },
+  {
+    "id": "ext-18",
+    "documentText": "HAVELLS GALAXY\nBill #: HVL-7832\nPurchase Date: 2024-10-05\nProduct: Havells Adonia 15L Storage Geyser\nBrand: Havells\nModel: GHWA15L-ADONIA\nSerial No: HVL15AD772\nAmount: 10490 INR\nWarranty: 24 months",
+    "expected": { "brand": "Havells", "model": "GHWA15L-ADONIA", "serialNumber": "HVL15AD772", "category": "geyser", "purchaseDate": "2024-10-05", "warrantyMonths": 24, "amount": 10490 }
+  },
+  {
+    "id": "ext-19",
+    "documentText": "SAMSUNG SMART PLAZA\nInvoice #: SSP-99210\nDate: 2025-01-12\nProduct: Samsung 28L SlimFry Microwave\nBrand: Samsung\nModel: MC28A5013AK\nSerial: SAMMC28009\nTotal: 11500 INR\nWarranty: 12 months",
+    "expected": { "brand": "Samsung", "model": "MC28A5013AK", "serialNumber": "SAMMC28009", "category": "microwave", "purchaseDate": "2025-01-12", "warrantyMonths": 12, "amount": 11500 }
+  },
+  {
+    "id": "ext-20",
+    "documentText": "ELICA KITCHEN WARE\nSeller: Metro Appliances\nInvoice No: MA-8109\nPurchase Date: 2024-05-19\nItem: Elica 90cm Filterless Chimney\nBrand: Elica\nModel: WDFL-906-HAC\nSerial: Not Listed\nAmount: 19990 INR\nWarranty: 24 months",
+    "expected": { "brand": "Elica", "model": "WDFL-906-HAC", "serialNumber": null, "category": "chimney", "purchaseDate": "2024-05-19", "warrantyMonths": 24, "amount": 19990 }
+  },
+  {
+    "id": "ext-21",
+    "documentText": "BOSCH APPLIANCE BILL\nSeller: Girias Investment\nInvoice: GI-2025-441\nDate: 2025-03-22\nProduct: Bosch 8Kg Front Load Washer\nBrand: Bosch\nModel: WAJ28262IN\nSerial No: BSH28262-881\nPrice: 38900 INR\nWarranty: 24 months",
+    "expected": { "brand": "Bosch", "model": "WAJ28262IN", "serialNumber": "BSH28262-881", "category": "washing_machine", "purchaseDate": "2025-03-22", "warrantyMonths": 24, "amount": 38900 }
+  },
+  {
+    "id": "ext-22",
+    "documentText": "MITSUBISHI ELECTRIC DEALER\nSeller: CoolAir Solutions\nBill No: CAS-301\nPurchase Date: 2025-04-28\nItem: Mitsubishi Heavy Duty 1.8 Ton Split AC\nBrand: Mitsubishi\nModel: SRK20CSS-S6\nSerial No: MIT20CSS119\nTotal Amount: 68500 INR\nWarranty: 12 months",
+    "expected": { "brand": "Mitsubishi", "model": "SRK20CSS-S6", "serialNumber": "MIT20CSS119", "category": "ac", "purchaseDate": "2025-04-28", "warrantyMonths": 12, "amount": 68500 }
+  },
+  {
+    "id": "ext-23",
+    "documentText": "APPLE STORE INDIA RECEIPT\nInvoice #: APL-90911\nDate: 2024-12-01\nItem: MacBook Pro 14 M4 Laptop\nBrand: Apple\nModel: A3112\nSerial No: C02ZN991ABCD\nAmount: 169900 INR\nWarranty: 12 months",
+    "expected": { "brand": "Apple", "model": "A3112", "serialNumber": "C02ZN991ABCD", "category": "laptop", "purchaseDate": "2024-12-01", "warrantyMonths": 12, "amount": 169900 }
+  },
+  {
+    "id": "ext-24",
+    "documentText": "DELL EXCLUSIVE STORE\nInvoice No: DEL-2025-77\nPurchase Date: 2025-02-08\nProduct: Dell XPS 13 Laptop\nBrand: Dell\nModel: XPS-9345\nSerial: DEL93458821\nPrice: 134990 INR\nWarranty: 12 months",
+    "expected": { "brand": "Dell", "model": "XPS-9345", "serialNumber": "DEL93458821", "category": "laptop", "purchaseDate": "2025-02-08", "warrantyMonths": 12, "amount": 134990 }
+  },
+  {
+    "id": "ext-25",
+    "documentText": "WHIRLPOOL BRAND OUTLET\nInvoice: WHR-4490\nDate: 2024-09-02\nItem: Whirlpool 14 Place Settings Dishwasher\nBrand: Whirlpool\nModel: WFO-3O33-PLX\nSerial No: WHR3O33-002\nTotal: 41000 INR\nWarranty: 24 months",
+    "expected": { "brand": "Whirlpool", "model": "WFO-3O33-PLX", "serialNumber": "WHR3O33-002", "category": "dishwasher", "purchaseDate": "2024-09-02", "warrantyMonths": 24, "amount": 41000 }
+  },
+  {
+    "id": "ext-26",
+    "documentText": "SAMSUNG ELECTRONICS TAX INVOICE\nSeller: Amazon Retail\nInvoice No: AMZ-41209\nDate: 2024-11-14\nProduct: Samsung 9Kg EcoBubble Washing Machine\nBrand: Samsung\nModel: WW90T504DAN\nSerial No: SAMWW90-332\nAmount: 39490 INR\nWarranty: 24 months",
+    "expected": { "brand": "Samsung", "model": "WW90T504DAN", "serialNumber": "SAMWW90-332", "category": "washing_machine", "purchaseDate": "2024-11-14", "warrantyMonths": 24, "amount": 39490 }
+  },
+  {
+    "id": "ext-27",
+    "documentText": "PHILIPS HOME LIVING\nInvoice No: PHL-8812\nPurchase Date: 2025-01-30\nItem: Philips SpeedPro Max Vacuum Cleaner\nBrand: Philips\nModel: FC6813/01\nSerial: PHL6813440\nPrice: 24995 INR\nWarranty: 24 months",
+    "expected": { "brand": "Philips", "model": "FC6813/01", "serialNumber": "PHL6813440", "category": "vacuum", "purchaseDate": "2025-01-30", "warrantyMonths": 24, "amount": 24995 }
+  },
+  {
+    "id": "ext-28",
+    "documentText": "PUREIT BY HUL\nBill No: PR-9012\nDate: 2024-08-27\nProduct: Pureit Eco Water Saver RO+UV\nBrand: Pureit\nModel: ECO-RO-10L\nSerial No: None Printed\nAmount: 13490 INR\nWarranty: 12 months",
+    "expected": { "brand": "Pureit", "model": "ECO-RO-10L", "serialNumber": null, "category": "water_purifier", "purchaseDate": "2024-08-27", "warrantyMonths": 12, "amount": 13490 }
+  },
+  {
+    "id": "ext-29",
+    "documentText": "TCL ELECTRONICS BILL\nSeller: Croma\nInvoice No: CRM-77123\nPurchase Date: 2024-10-10\nItem: TCL 55 Inch Mini LED TV\nBrand: TCL\nModel: 55C755\nSerial No: TCL55C755-98\nAmount: 52990 INR\nWarranty: 24 months",
+    "expected": { "brand": "TCL", "model": "55C755", "serialNumber": "TCL55C755-98", "category": "tv", "purchaseDate": "2024-10-10", "warrantyMonths": 24, "amount": 52990 }
+  },
+  {
+    "id": "ext-30",
+    "documentText": "LG ELECTRONICS INVOICE\nSeller: Pai International\nInvoice No: PAI-66310\nDate: 2025-03-11\nProduct: LG 322L Frost Free Refrigerator\nBrand: LG\nModel: GL-S342SDSX\nSerial No: LGS342-7761\nPrice: 36990 INR\nWarranty: 12 months",
+    "expected": { "brand": "LG", "model": "GL-S342SDSX", "serialNumber": "LGS342-7761", "category": "refrigerator", "purchaseDate": "2025-03-11", "warrantyMonths": 12, "amount": 36990 }
+  }
+]

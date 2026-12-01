@@ -13,6 +13,7 @@ import { chatRouter } from "./modules/chat/chat.routes.js";
 import { notificationRouter, reminderRouter } from "./modules/reminders/reminder.routes.js";
 import { draftRouter } from "./modules/drafts/draft.routes.js";
 import { userRouter } from "./modules/user/user.routes.js";
+import { adminRouter } from "./modules/admin/admin.routes.js";
 
 export function createApp(customRoutes?: (app: Express) => void): Express {
   const app = express();
@@ -57,6 +58,7 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
   app.use("/api/reminders", reminderRouter);
   app.use("/api/drafts", draftRouter);
   app.use("/api/user", userRouter);
+  app.use("/api/admin", adminRouter);
 
   // Optional custom / test routes injected before the 404 handler
   if (customRoutes) {

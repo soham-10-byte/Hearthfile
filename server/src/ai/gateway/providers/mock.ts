@@ -10,6 +10,7 @@ import {
   ToolDefinition,
 } from "../types.js";
 import { recordLlmLog } from "../logger.js";
+import { checkDailyTokenBudget, recordTokenUsage } from "../budget.js";
 import { env } from "../../../config/env.js";
 
 export interface MockFixture {
@@ -51,6 +52,7 @@ export class MockGateway implements LLMGateway {
     requestId: string;
     promptVersion: string;
   }): Promise<{ text: string; usage: Usage }> {
+    await checkDailyTokenBudget(req.userId);
     if (this.fixtures.shouldFailWith) {
       throw this.fixtures.shouldFailWith;
     }
@@ -68,6 +70,7 @@ export class MockGateway implements LLMGateway {
       usage,
       status: "ok",
     });
+    await recordTokenUsage(req.userId, usage.inputTokens + usage.outputTokens);
 
     return { text, usage };
   }
@@ -83,6 +86,7 @@ export class MockGateway implements LLMGateway {
     requestId: string;
     promptVersion: string;
   }): Promise<{ data: T; usage: Usage }> {
+    await checkDailyTokenBudget(req.userId);
     this.objectCallCount++;
 
     if (this.fixtures.shouldFailWith) {
@@ -109,7 +113,50 @@ export class MockGateway implements LLMGateway {
       return { data: req.schema.parse({ invalid: "data" }), usage: { inputTokens: 0, outputTokens: 0, costUsd: 0, latencyMs: 0 } };
     }
 
-    const raw = this.fixtures.generateObjectResponse ?? {};
+    let raw = this.fixtures.generateObjectResponse;
+    if (raw === undefined) {
+      if (req.task === "classify") {
+        raw = {
+          kind: "invoice",
+          confidence: 0.94,
+          reason: "Mock classification: purchase invoice detected.",
+        };
+      } else if (req.task === "extract") {
+        raw = {
+          product: {
+            name: "Samsung Ecobubble Front Load",
+            brand: "Samsung",
+            model: "WW80T504DAN",
+            serialNumber: "SAM-80T-44912",
+            category: "washing_machine",
+          },
+          purchase: {
+            date: "2025-02-01",
+            seller: "Croma Electronics",
+            amount: 34990,
+            currency: "INR",
+            invoiceNumber: "CRM-2025-10042",
+          },
+          warranty: {
+            durationMonths: 24,
+            endDate: null,
+            terms: "2 Years Comprehensive Manufacturer Warranty",
+          },
+          fieldConfidence: {
+            "product.name": 0.95,
+            "product.brand": 0.96,
+            "product.model": 0.91,
+            "product.serialNumber": 0.88,
+            "purchase.date": 0.94,
+            "warranty.durationMonths": 0.9,
+          },
+          notes: "Mock extracted sample invoice",
+        };
+      } else {
+        raw = {};
+      }
+    }
+
     const parsed = req.schema.parse(raw);
     const usage: Usage = { inputTokens: 120, outputTokens: 80, costUsd: 0.00003, latencyMs: 25 };
 
@@ -123,6 +170,7 @@ export class MockGateway implements LLMGateway {
       usage,
       status: "ok",
     });
+    await recordTokenUsage(req.userId, usage.inputTokens + usage.outputTokens);
 
     return { data: parsed, usage };
   }
@@ -141,6 +189,8 @@ export class MockGateway implements LLMGateway {
   }): AsyncIterable<StreamChunk> {
     const startTime = Date.now();
     const model = req.model || "chat";
+
+    await checkDailyTokenBudget(req.userId);
 
     if (this.fixtures.shouldFailWith) {
       throw this.fixtures.shouldFailWith;
@@ -191,6 +241,7 @@ export class MockGateway implements LLMGateway {
       usage,
       status: "ok",
     });
+    await recordTokenUsage(req.userId, usage.inputTokens + usage.outputTokens);
 
     yield { token: "", isComplete: true, usage };
   }
@@ -208,6 +259,7 @@ export class MockGateway implements LLMGateway {
     promptVersion: string;
     signal?: AbortSignal;
   }): AsyncIterable<AgentStreamChunk> {
+    await checkDailyTokenBudget(req.userId);
     if (this.fixtures.shouldFailWith) {
       throw this.fixtures.shouldFailWith;
     }
@@ -241,9 +293,22 @@ export class MockGateway implements LLMGateway {
       };
     }
 
+    const usage: Usage = { inputTokens: 50, outputTokens: 25, costUsd: 0.00002, latencyMs: 15 };
+    await recordLlmLog({
+      userId: req.userId,
+      requestId: req.requestId,
+      task: req.task,
+      provider: "mock",
+      model: req.model || "chat",
+      promptVersion: req.promptVersion,
+      usage,
+      status: "ok",
+    });
+    await recordTokenUsage(req.userId, usage.inputTokens + usage.outputTokens);
+
     yield {
       type: "done",
-      usage: { inputTokens: 50, outputTokens: 25, costUsd: 0.00002, latencyMs: 15 },
+      usage,
     };
   }
 

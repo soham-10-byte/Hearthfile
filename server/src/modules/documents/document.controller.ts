@@ -8,7 +8,7 @@ import {
   deleteDocument,
 } from "./document.service.js";
 import { DocumentModel } from "./document.model.js";
-import { createAppliance } from "../appliances/appliance.service.js";
+import { createAppliance, getApplianceById } from "../appliances/appliance.service.js";
 import { scoped } from "../../lib/scoped.js";
 import { enqueueDocument } from "./document.queue.js";
 import { AppError } from "../../lib/errors.js";
@@ -27,8 +27,8 @@ export async function handleConfirmDocument(req: Request, res: Response, next: N
     let appliance;
 
     if (req.body.attachToApplianceId) {
-      // Attach to existing appliance per US-5
-      appliance = { id: req.body.attachToApplianceId };
+      // Attach to existing appliance per US-5 & verify tenant ownership (Rules C1, C2)
+      appliance = await getApplianceById(userId, String(req.body.attachToApplianceId));
     } else {
       // Create new appliance per Rule E5 / FR-3
       appliance = await createAppliance(userId, input);

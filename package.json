@@ -16,9 +16,12 @@
     "typecheck": "npm run typecheck --workspaces",
     "lint": "eslint .",
     "test": "npm run test --workspace=server",
-    "seed": "npm run seed --workspace=server"
+    "test:e2e": "playwright test",
+    "seed": "npm run seed --workspace=server",
+    "eval": "tsx evals/run.ts"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@typescript-eslint/eslint-plugin": "^8.3.0",
     "@typescript-eslint/parser": "^8.3.0",
     "concurrently": "^9.0.0",

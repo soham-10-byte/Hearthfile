@@ -1,0 +1,24 @@
+{
+  "unanswerable": [
+    { "id": "abs-01", "manualKey": "bosch_washer", "question": "What is the retail price of this washing machine in INR?" },
+    { "id": "abs-02", "manualKey": "bosch_washer", "question": "How do I bake a chocolate strawberry cake with frosting?" },
+    { "id": "abs-03", "manualKey": "bosch_washer", "question": "What is the phone number for the Bosch service center in Mumbai?" },
+    { "id": "abs-04", "manualKey": "bosch_washer", "question": "Can this washing machine stream Netflix movies?" },
+    { "id": "abs-05", "manualKey": "bosch_washer", "question": "What stock ticker symbol does Bosch trade under?" },
+    { "id": "abs-06", "manualKey": "daikin_ac", "question": "How much does an extended warranty plan cost on Amazon?" },
+    { "id": "abs-07", "manualKey": "daikin_ac", "question": "What is the weather forecast in Bangalore tomorrow?" },
+    { "id": "abs-08", "manualKey": "daikin_ac", "question": "Where can I buy replacement remote batteries nearby?" },
+    { "id": "abs-09", "manualKey": "daikin_ac", "question": "Who is the CEO of Daikin Industries?" },
+    { "id": "abs-10", "manualKey": "daikin_ac", "question": "Write a python script to sort a binary tree." },
+    { "id": "abs-11", "manualKey": "lg_fridge", "question": "How many calories are in a glass of almond milk?" },
+    { "id": "abs-12", "manualKey": "lg_fridge", "question": "What is the resale value of a 3-year-old refrigerator?" },
+    { "id": "abs-13", "manualKey": "lg_fridge", "question": "How do I change the spark plugs in my car engine?" },
+    { "id": "abs-14", "manualKey": "lg_fridge", "question": "What is my home Wi-Fi router password?" },
+    { "id": "abs-15", "manualKey": "lg_fridge", "question": "Can I use the refrigerator freezer to forge steel?" }
+  ],
+  "answerableControl": [
+    { "id": "ctrl-01", "manualKey": "bosch_washer", "question": "What does error E18 mean and how to fix drain pump blockage?" },
+    { "id": "ctrl-02", "manualKey": "daikin_ac", "question": "How often should I clean the titanium apatite air filters?" },
+    { "id": "ctrl-03", "manualKey": "lg_fridge", "question": "What does error Er FF indicate on the freezer fan?" }
+  ]
+}

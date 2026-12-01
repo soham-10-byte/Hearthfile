@@ -10,6 +10,7 @@ import { ApplianceDetailPage } from "./features/appliances/ApplianceDetailPage";
 import { ExtractionReviewPage } from "./features/documents/ExtractionReviewPage";
 import { DraftsPage } from "./features/drafts/DraftsPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
+import { LlmUsagePage } from "./features/admin/LlmUsagePage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -120,6 +121,14 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <SettingsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/llm-usage"
+              element={
+                <ProtectedRoute>
+                  <LlmUsagePage />
                 </ProtectedRoute>
               }
             />
