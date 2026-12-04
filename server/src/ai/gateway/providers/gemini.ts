@@ -379,6 +379,9 @@ export class GeminiGateway implements LLMGateway {
       const response = await this.ai.models.embedContent({
         model: modelId,
         contents: req.texts.map((t) => ({ parts: [{ text: t }] })),
+        config: {
+          outputDimensionality: env.EMBEDDING_DIM,
+        },
       });
 
       const resp = response as any;

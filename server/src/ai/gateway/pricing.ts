@@ -8,11 +8,16 @@ interface ModelPricing {
 }
 
 const PRICING_TABLE: Record<string, ModelPricing> = {
-  // Gemini 1.5 Flash
+  // Gemini 3.5 Flash / Flash Lite
+  "gemini-3.5-flash": { inputPerMillion: 0.1, outputPerMillion: 0.4 },
+  "gemini-3.5-flash-lite": { inputPerMillion: 0.05, outputPerMillion: 0.2 },
+  // Gemini Embedding 001
+  "gemini-embedding-001": { inputPerMillion: 0.025, outputPerMillion: 0 },
+  // Gemini 1.5 Flash (legacy telemetry)
   "gemini-1.5-flash": { inputPerMillion: 0.075, outputPerMillion: 0.3 },
-  // Gemini 1.5 Flash 8B
+  // Gemini 1.5 Flash 8B (legacy telemetry)
   "gemini-1.5-flash-8b": { inputPerMillion: 0.0375, outputPerMillion: 0.15 },
-  // Text Embedding 004
+  // Text Embedding 004 (legacy telemetry)
   "text-embedding-004": { inputPerMillion: 0.025, outputPerMillion: 0 },
   // Default fallback
   default: { inputPerMillion: 0.1, outputPerMillion: 0.4 },

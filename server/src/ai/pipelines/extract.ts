@@ -2,6 +2,7 @@ import { isAfter, isBefore, isValid, parseISO } from "date-fns";
 import { ExtractionSchema, ExtractionData } from "@homevault/shared";
 import { getLlmGateway } from "../gateway/index.js";
 import { loadPrompt } from "../prompts/loader.js";
+import { env } from "../../config/env.js";
 import { logger } from "../../lib/logger.js";
 import { AppError } from "../../lib/errors.js";
 
@@ -130,7 +131,7 @@ export async function extractDocument(params: {
     data: rawExtraction,
     reviewReasons,
     promptVersion: prompt.version,
-    model: "gemini-1.5-flash",
+    model: env.LLM_MODEL_EXTRACT,
     isDerivedEndDate,
   };
 }

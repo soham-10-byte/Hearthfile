@@ -29,12 +29,12 @@ const EnvSchema = z.object({
 
   LLM_PROVIDER: z.enum(["gemini", "anthropic", "openai"]).default("gemini"),
   LLM_API_KEY: z.string().optional().default(""),
-  LLM_MODEL_CHAT: z.string().default("gemini-1.5-flash"),
-  LLM_MODEL_FAST: z.string().default("gemini-1.5-flash-8b"),
-  LLM_MODEL_EXTRACT: z.string().default("gemini-1.5-flash"),
+  LLM_MODEL_CHAT: z.string().default("gemini-3.5-flash"),
+  LLM_MODEL_FAST: z.string().default("gemini-3.5-flash-lite"),
+  LLM_MODEL_EXTRACT: z.string().default("gemini-3.5-flash"),
   EMBEDDING_PROVIDER: z.enum(["gemini", "openai"]).default("gemini"),
   EMBEDDING_API_KEY: z.string().optional().default(""),
-  EMBEDDING_MODEL: z.string().default("text-embedding-004"),
+  EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   EMBEDDING_DIM: z.coerce.number().default(768),
 
   RAG_TOP_K: z.coerce.number().default(6),
