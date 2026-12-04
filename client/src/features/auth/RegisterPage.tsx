@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { SignUp } from "@clerk/clerk-react";
+import { SignUp } from "@clerk/react";
 import { Shield, ShieldAlert } from "lucide-react";
 import { useAuth, isClerkEnabled } from "./AuthContext";
 import { ApiError } from "../../lib/api";

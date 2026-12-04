@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { useAuth as useClerkAuth, useUser as useClerkUser } from "@clerk/clerk-react";
+import { useAuth as useClerkAuth, useUser as useClerkUser } from "@clerk/react";
 import { apiFetch, setAuthTokenGetter } from "../../lib/api";
 import { LoginInput, RegisterInput } from "@homevault/shared";
 

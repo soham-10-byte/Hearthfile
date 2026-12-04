@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { UserButton } from "@clerk/clerk-react";
+import { UserButton } from "@clerk/react";
 import {
   Shield,
   LogOut,
@@ -129,7 +129,7 @@ export function Navbar() {
                 <div className="h-4 w-[1px] bg-border hidden md:block" />
 
                 {isClerkEnabled ? (
-                  <UserButton afterSignOutUrl="/login" />
+                  <UserButton />
                 ) : (
                   <>
                     <div className="hidden md:flex items-center gap-2 text-xs text-muted">

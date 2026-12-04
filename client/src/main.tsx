@@ -1,6 +1,6 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { ClerkProvider } from "@clerk/clerk-react";
+import { ClerkProvider } from "@clerk/react";
 import { App } from "./App";
 import { CLERK_PUBLISHABLE_KEY, isClerkEnabled } from "./features/auth/AuthContext";
 import "./index.css";
