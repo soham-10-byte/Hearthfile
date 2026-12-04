@@ -2,6 +2,7 @@ import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { Upload, FileText, CheckCircle2, X, ShieldAlert } from "lucide-react";
 import { DocumentKind } from "@homevault/shared";
+import { authFetch } from "../lib/api";
 
 interface UploadDropzoneProps {
   applianceId?: string;
@@ -83,10 +84,9 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
 
     try {
       setProgress(50);
-      const res = await fetch("/api/documents", {
+      const res = await authFetch("/api/documents", {
         method: "POST",
         body: formData,
-        credentials: "include",
       });
 
       const data = await res.json().catch(() => ({}));

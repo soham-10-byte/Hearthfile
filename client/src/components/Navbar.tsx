@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
+import { UserButton } from "@clerk/clerk-react";
 import {
   Shield,
   LogOut,
@@ -11,7 +12,7 @@ import {
   Sun,
   Moon,
 } from "lucide-react";
-import { useAuth } from "../features/auth/AuthContext";
+import { useAuth, isClerkEnabled } from "../features/auth/AuthContext";
 import { NotificationBell } from "./NotificationBell";
 
 export function Navbar() {
@@ -127,20 +128,26 @@ export function Navbar() {
 
                 <div className="h-4 w-[1px] bg-border hidden md:block" />
 
-                <div className="hidden md:flex items-center gap-2 text-xs text-muted">
-                  <UserIcon className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="font-medium text-text">{user.name}</span>
-                </div>
+                {isClerkEnabled ? (
+                  <UserButton afterSignOutUrl="/login" />
+                ) : (
+                  <>
+                    <div className="hidden md:flex items-center gap-2 text-xs text-muted">
+                      <UserIcon className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="font-medium text-text">{user.name}</span>
+                    </div>
 
-                <button
-                  onClick={() => logout()}
-                  title="Log out"
-                  aria-label="Log out"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted hover:text-danger hover:border-danger/30 transition-colors"
-                >
-                  <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span className="hidden sm:inline">Log out</span>
-                </button>
+                    <button
+                      onClick={() => logout()}
+                      title="Log out"
+                      aria-label="Log out"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted hover:text-danger hover:border-danger/30 transition-colors"
+                    >
+                      <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span className="hidden sm:inline">Log out</span>
+                    </button>
+                  </>
+                )}
               </>
             )}
           </div>

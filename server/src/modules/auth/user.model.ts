@@ -2,8 +2,9 @@ import { Schema, model, Document, Types } from "mongoose";
 
 export interface IUser extends Document {
   _id: Types.ObjectId;
+  clerkId?: string | null;
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
   name: string;
   timezone: string;
   settings: {
@@ -20,6 +21,12 @@ export interface IUser extends Document {
 
 const UserSchema = new Schema<IUser>(
   {
+    clerkId: {
+      type: String,
+      unique: true,
+      sparse: true,
+      index: true,
+    },
     email: {
       type: String,
       required: true,
@@ -30,7 +37,7 @@ const UserSchema = new Schema<IUser>(
     },
     passwordHash: {
       type: String,
-      required: true,
+      required: false,
     },
     name: {
       type: String,

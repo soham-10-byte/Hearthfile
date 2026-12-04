@@ -10,6 +10,9 @@ import { ConversationModel } from "../chat/conversation.model.js";
 import { MessageModel } from "../chat/message.model.js";
 import { ChunkModel } from "../chunks/chunk.model.js";
 import { getStorage } from "../../lib/storage/index.js";
+import { createClerkClient } from "@clerk/express";
+import { isClerkConfigured } from "../../middleware/auth.js";
+import { env } from "../../config/env.js";
 import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 
@@ -136,8 +139,19 @@ export async function handleDeleteAccount(req: Request, res: Response, next: Nex
     await MessageModel.deleteMany({ conversationId: { $in: convoIds } });
     await ConversationModel.deleteMany({ userId: uid });
 
-    // 3. Delete user document
-    await UserModel.findByIdAndDelete(uid);
+    // 3. Delete user document (and linked Clerk user if applicable)
+    const deletedUser = await UserModel.findByIdAndDelete(uid);
+    if (deletedUser?.clerkId && isClerkConfigured() && env.NODE_ENV !== "test") {
+      try {
+        const clerk = createClerkClient({
+          secretKey: env.CLERK_SECRET_KEY,
+          publishableKey: env.CLERK_PUBLISHABLE_KEY,
+        });
+        await clerk.users.deleteUser(deletedUser.clerkId);
+      } catch (clerkErr: any) {
+        logger.warn({ err: clerkErr?.message, clerkId: deletedUser.clerkId }, "Failed deleting Clerk user record");
+      }
+    }
 
     // 4. Clear auth cookie
     res.clearCookie("hv_session", {

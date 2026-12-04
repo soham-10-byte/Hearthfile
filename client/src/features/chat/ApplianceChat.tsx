@@ -12,7 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { CitationItem, ToolStatusEvent, MessageDTO, ConversationDTO } from "@homevault/shared";
-import { apiFetch } from "../../lib/api";
+import { apiFetch, authFetch } from "../../lib/api";
 import { CitationChip } from "../../components/CitationChip";
 import { AiDisclaimer } from "../../components/AiDisclaimer";
 
@@ -89,7 +89,7 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
     abortControllerRef.current = abortController;
 
     try {
-      const response = await fetch("/api/chat/stream", {
+      const response = await authFetch("/api/chat/stream", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

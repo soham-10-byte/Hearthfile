@@ -4,7 +4,9 @@ import { existsSync } from "node:fs";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
+import { clerkMiddleware } from "@clerk/express";
 import { env } from "./config/env.js";
+import { isClerkConfigured } from "./middleware/auth.js";
 import { requestIdMiddleware } from "./middleware/requestId.js";
 import { errorMiddleware } from "./middleware/error.js";
 import { AppError } from "./lib/errors.js";
@@ -21,8 +23,12 @@ import { adminRouter } from "./modules/admin/admin.routes.js";
 export function createApp(customRoutes?: (app: Express) => void): Express {
   const app = express();
 
-  // Security headers
-  app.use(helmet());
+  // Security headers (allow Clerk external scripts/frames when Clerk is enabled)
+  app.use(
+    helmet({
+      contentSecurityPolicy: isClerkConfigured() ? false : undefined,
+    })
+  );
 
   // Strict CORS
   app.use(
@@ -38,6 +44,16 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
   app.use(express.json({ limit: "2mb" }));
   app.use(express.urlencoded({ extended: true, limit: "2mb" }));
   app.use(cookieParser());
+
+  // Attach Clerk middleware when Clerk API keys are configured
+  if (isClerkConfigured()) {
+    app.use(
+      clerkMiddleware({
+        publishableKey: env.CLERK_PUBLISHABLE_KEY,
+        secretKey: env.CLERK_SECRET_KEY,
+      })
+    );
+  }
 
   // Request ID
   app.use(requestIdMiddleware);

@@ -80,6 +80,9 @@ npm run dev
 | `REMINDER_CRON` | `"0 9 * * *"` | Cron schedule for warranty expiry notifications |
 | `INTERNAL_CRON_SECRET` | `""` | Shared `x-cron-secret` header for external `/api/internal/run-reminders` |
 | `SERVE_STATIC` | `false` | Set `true` to serve `client/dist` directly from Express |
+| `CLERK_PUBLISHABLE_KEY` | `""` | Clerk Publishable Key for backend token validation (optional) |
+| `CLERK_SECRET_KEY` | `""` | Clerk Secret Key for Express `@clerk/express` middleware (optional) |
+| `VITE_CLERK_PUBLISHABLE_KEY` | `""` | Clerk Publishable Key exposed to React SPA (`<ClerkProvider>`) |
 
 ---
 

@@ -22,6 +22,7 @@ describe("Phase 7: Reminders & Notifications (US-13, Rule FR-11)", () => {
       await mongoose.connect(TEST_DB_URI);
     }
     await mongoose.connection.dropDatabase();
+    await ReminderModel.syncIndexes();
     mailerService.clearSentMails();
 
     // 1. Register User

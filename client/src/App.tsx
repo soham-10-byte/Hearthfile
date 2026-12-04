@@ -70,7 +70,7 @@ export function App() {
         <BrowserRouter>
           <Routes>
             <Route
-              path="/login"
+              path="/login/*"
               element={
                 <PublicRoute>
                   <LoginPage />
@@ -78,7 +78,7 @@ export function App() {
               }
             />
             <Route
-              path="/register"
+              path="/register/*"
               element={
                 <PublicRoute>
                   <RegisterPage />

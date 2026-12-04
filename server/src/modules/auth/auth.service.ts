@@ -50,7 +50,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
 
 export async function loginUser(input: LoginInput): Promise<AuthResult> {
   const user = await UserModel.findOne({ email: input.email.toLowerCase() });
-  if (!user) {
+  if (!user || !user.passwordHash) {
     throw AppError.unauthenticated("Invalid email or password");
   }
 
@@ -90,4 +90,38 @@ export async function getCurrentUser(userId: string) {
     settings: user.settings,
     createdAt: user.createdAt,
   };
+}
+
+/**
+ * Finds or auto-provisions an internal MongoDB user record for an authenticated Clerk user.
+ * Links by clerkId first, then safely links an existing email account if found.
+ */
+export async function findOrCreateUserByClerkId(params: {
+  clerkId: string;
+  email: string;
+  name: string;
+}): Promise<IUser> {
+  const { clerkId, email, name } = params;
+  const normalizedEmail = email.toLowerCase().trim();
+
+  let user = await UserModel.findOne({ clerkId });
+  if (user) {
+    return user;
+  }
+
+  // Link existing account matching verified Clerk email
+  user = await UserModel.findOne({ email: normalizedEmail });
+  if (user) {
+    user.clerkId = clerkId;
+    await user.save();
+    return user;
+  }
+
+  user = await UserModel.create({
+    clerkId,
+    email: normalizedEmail,
+    name: name.trim() || normalizedEmail.split("@")[0] || "HomeVault User",
+  });
+
+  return user;
 }

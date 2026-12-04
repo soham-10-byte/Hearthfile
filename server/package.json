@@ -13,6 +13,7 @@
     "seed": "tsx src/scripts/seed.ts"
   },
   "dependencies": {
+    "@clerk/express": "^2.1.103",
     "@google/genai": "^3.6.1",
     "@homevault/shared": "*",
     "bcryptjs": "^3.0.3",

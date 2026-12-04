@@ -1,7 +1,8 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { SignIn } from "@clerk/clerk-react";
 import { Shield, ShieldAlert } from "lucide-react";
-import { useAuth } from "./AuthContext";
+import { useAuth, isClerkEnabled } from "./AuthContext";
 import { ApiError } from "../../lib/api";
 
 export function LoginPage() {
@@ -12,6 +13,26 @@ export function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  if (isClerkEnabled) {
+    return (
+      <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-bg">
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-primary-fg mb-3 shadow-sm">
+            <Shield className="w-6 h-6" />
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-text">Welcome to HomeVault</h1>
+          <p className="text-sm text-muted mt-1">Sign in to manage your household bills &amp; warranties</p>
+        </div>
+        <SignIn
+          routing="path"
+          path="/login"
+          signUpUrl="/register"
+          fallbackRedirectUrl="/"
+        />
+      </div>
+    );
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -40,7 +61,7 @@ export function LoginPage() {
             <Shield className="w-6 h-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-text">Welcome back</h1>
-          <p className="text-sm text-muted mt-1">Log in to manage your household bills & warranties</p>
+          <p className="text-sm text-muted mt-1">Log in to manage your household bills &amp; warranties</p>
         </div>
 
         {error && (
@@ -85,7 +106,7 @@ export function LoginPage() {
         </form>
 
         <div className="mt-6 text-center text-xs text-muted border-t border-border pt-4">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link to="/register" className="text-primary font-semibold hover:underline">
             Register here
           </Link>

@@ -56,6 +56,9 @@ const EnvSchema = z.object({
     .string()
     .transform((val) => val === "true")
     .default("false"),
+  CLERK_PUBLISHABLE_KEY: z.string().optional().default(""),
+  VITE_CLERK_PUBLISHABLE_KEY: z.string().optional().default(""),
+  CLERK_SECRET_KEY: z.string().optional().default(""),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -70,7 +73,11 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env): Env {
     console.error("❌ Invalid environment variables:\n", errorDetails);
     throw new Error(`Invalid environment configuration: ${result.error.message}`);
   }
-  return result.data;
+  const data = result.data;
+  if (!data.CLERK_PUBLISHABLE_KEY && data.VITE_CLERK_PUBLISHABLE_KEY) {
+    data.CLERK_PUBLISHABLE_KEY = data.VITE_CLERK_PUBLISHABLE_KEY;
+  }
+  return data;
 }
 
 export const env = parseEnv(process.env);

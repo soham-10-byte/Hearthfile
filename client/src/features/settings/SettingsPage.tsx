@@ -13,7 +13,7 @@ import {
   User,
   Activity,
 } from "lucide-react";
-import { apiFetch } from "../../lib/api";
+import { apiFetch, authFetch } from "../../lib/api";
 import { useAuth } from "../auth/AuthContext";
 
 const TIMEZONES = [
@@ -89,9 +89,23 @@ export function SettingsPage() {
     },
   });
 
-  // Export data handler
-  const handleExport = () => {
-    window.location.href = "/api/user/export";
+  // Export data handler (works with both Clerk Bearer auth and cookie auth)
+  const handleExport = async () => {
+    try {
+      const res = await authFetch("/api/user/export");
+      if (!res.ok) throw new Error("Export failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `homevault_export_${Date.now()}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      setStatusMessage({ type: "error", text: "Failed to export data." });
+    }
   };
 
   // Delete account mutation
