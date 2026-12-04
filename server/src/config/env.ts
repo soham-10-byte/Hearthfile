@@ -51,6 +51,11 @@ const EnvSchema = z.object({
   MAIL_FROM: z.string().default("HomeVault <no-reply@example.com>"),
   REMINDER_CRON: z.string().default("0 9 * * *"),
   APP_TIMEZONE: z.string().default("Asia/Kolkata"),
+  INTERNAL_CRON_SECRET: z.string().optional().default(""),
+  SERVE_STATIC: z
+    .string()
+    .transform((val) => val === "true")
+    .default("false"),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

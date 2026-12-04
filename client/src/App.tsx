@@ -11,6 +11,7 @@ import { ExtractionReviewPage } from "./features/documents/ExtractionReviewPage"
 import { DraftsPage } from "./features/drafts/DraftsPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { LlmUsagePage } from "./features/admin/LlmUsagePage";
+import { NotificationsPage } from "./features/notifications/NotificationsPage";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,7 +40,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Navbar />
-      <main>{children}</main>
+      <main className="pb-20 sm:pb-0">{children}</main>
     </>
   );
 }
@@ -97,6 +98,22 @@ export function App() {
               element={
                 <ProtectedRoute>
                   <ApplianceDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/appliances/:id/chat"
+              element={
+                <ProtectedRoute>
+                  <ApplianceDetailPage initialTab="chat" />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <NotificationsPage />
                 </ProtectedRoute>
               }
             />

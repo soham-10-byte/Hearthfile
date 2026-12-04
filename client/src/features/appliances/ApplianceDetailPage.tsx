@@ -19,6 +19,8 @@ import {
   Loader2,
   Search,
   Mail,
+  BellOff,
+  Bell,
 } from "lucide-react";
 import { ApplianceDTO, UpdateApplianceInput, DocumentKind } from "@homevault/shared";
 import { apiFetch } from "../../lib/api";
@@ -41,13 +43,17 @@ interface DocumentItem {
   createdAt: string;
 }
 
-export function ApplianceDetailPage() {
+interface ApplianceDetailPageProps {
+  initialTab?: "overview" | "documents" | "chat";
+}
+
+export function ApplianceDetailPage({ initialTab = "overview" }: ApplianceDetailPageProps) {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "documents" | "chat">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "documents" | "chat">(initialTab);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [manualQuery, setManualQuery] = useState("");
   const [manualSearchSubmitted, setManualSearchSubmitted] = useState("");
@@ -197,7 +203,32 @@ export function ApplianceDetailPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                updateMutation.mutate({ remindersMuted: !appliance.remindersMuted })
+              }
+              disabled={updateMutation.isPending}
+              title={appliance.remindersMuted ? "Unmute warranty alerts" : "Mute warranty alerts"}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+                appliance.remindersMuted
+                  ? "border-amber-300 bg-amber-50/70 text-amber-800 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-300"
+                  : "border-border text-muted hover:text-text hover:bg-bg"
+              }`}
+            >
+              {appliance.remindersMuted ? (
+                <>
+                  <BellOff className="w-3.5 h-3.5" />
+                  <span>Muted</span>
+                </>
+              ) : (
+                <>
+                  <Bell className="w-3.5 h-3.5" />
+                  <span>Alerts On</span>
+                </>
+              )}
+            </button>
             <Link
               to="/drafts"
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-medium text-muted hover:text-text hover:bg-bg transition-colors"
@@ -619,6 +650,20 @@ export function ApplianceDetailPage() {
           applianceName={appliance.name}
           hasIndexedManual={documents.some((d) => d.kind === "manual" && d.status === "indexed")}
         />
+      )}
+
+      {/* Mobile Sticky Action per DESIGN.md Section 5.4 */}
+      {activeTab !== "chat" && (
+        <div className="sm:hidden fixed bottom-20 right-4 z-20">
+          <button
+            type="button"
+            onClick={() => setActiveTab("chat")}
+            className="inline-flex items-center gap-2 px-4 py-3 rounded-full bg-primary text-primary-fg text-xs font-bold shadow-lg"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>Ask Assistant</span>
+          </button>
+        </div>
       )}
 
       {/* Edit Modal */}

@@ -78,6 +78,7 @@ export function ExtractionReviewPage() {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [showMobilePreview, setShowMobilePreview] = useState(false);
 
   // Sync AI extraction values into form when available
   useEffect(() => {
@@ -262,10 +263,26 @@ export function ExtractionReviewPage() {
         </div>
       )}
 
+      {/* Mobile Document Preview Toggle (<1024px) per DESIGN.md 5.3 & 9 */}
+      <div className="lg:hidden mb-4">
+        <button
+          type="button"
+          onClick={() => setShowMobilePreview((prev) => !prev)}
+          className="w-full py-2.5 px-4 rounded-xl border border-border bg-surface text-xs font-semibold text-text flex items-center justify-center gap-2 shadow-sm"
+        >
+          <FileText className="w-4 h-4 text-primary" />
+          <span>{showMobilePreview ? "Hide Uploaded Document" : "View Uploaded Document"}</span>
+        </button>
+      </div>
+
       {/* Two-Column Review Layout: Left = Document Preview, Right = Editable Form */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
         {/* Left Column: Document Preview */}
-        <div className="bg-surface rounded-xl border border-border p-4 sticky top-20 shadow-sm">
+        <div
+          className={`${
+            showMobilePreview ? "block" : "hidden lg:block"
+          } bg-surface rounded-xl border border-border p-4 lg:sticky lg:top-20 shadow-sm`}
+        >
           <div className="flex items-center justify-between pb-3 mb-3 border-b border-border text-xs">
             <div className="flex items-center gap-2 truncate">
               <FileText className="w-4 h-4 text-primary" />

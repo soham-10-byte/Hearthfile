@@ -1,0 +1,34 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - homevault_mongo_data:/data/db
+
+  app:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    depends_on:
+      - mongo
+    environment:
+      NODE_ENV: production
+      SERVE_STATIC: "true"
+      PORT: 4000
+      CLIENT_ORIGIN: http://localhost:4000
+      MONGODB_URI: mongodb://mongo:27017/homevault
+      JWT_SECRET: ${JWT_SECRET:-replace-this-with-a-secure-32-char-secret}
+      COOKIE_SECURE: "false"
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_DIR: /app/.data/uploads
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      INTERNAL_CRON_SECRET: ${INTERNAL_CRON_SECRET:-}
+    volumes:
+      - homevault_uploads:/app/.data/uploads
+
+volumes:
+  homevault_mongo_data:
+  homevault_uploads:

@@ -78,6 +78,8 @@ npm run dev
 | `MAX_UPLOAD_MB` | `15` | Maximum upload size in MB |
 | `MAX_MANUAL_PAGES` | `300` | Maximum PDF pages accepted during manual ingestion |
 | `REMINDER_CRON` | `"0 9 * * *"` | Cron schedule for warranty expiry notifications |
+| `INTERNAL_CRON_SECRET` | `""` | Shared `x-cron-secret` header for external `/api/internal/run-reminders` |
+| `SERVE_STATIC` | `false` | Set `true` to serve `client/dist` directly from Express |
 
 ---
 
@@ -131,3 +133,23 @@ EVAL_LIVE=true npm run eval
 - **Scanned PDFs**: Manuals without an embedded text layer require text-based PDFs (scanned image manuals are flagged cleanly for the user rather than silently producing broken chunks).
 - **Local MongoDB vs Atlas**: Local MongoDB lacks `$vectorSearch` aggregation stages; `vector.service.ts` automatically falls back to exact scoped cosine ranking on filtered user/appliance chunks.
 - **Offline Mock Mode**: Without `LLM_API_KEY`, extraction uses a deterministic sample/heuristic mock and chat uses fixture streaming responses.
+
+---
+
+## Demo Account & Showcase Walkthrough
+
+Seed a full synthetic household account (8 appliances, 4 documents, 5 indexed manual chunks, 2 warranty alerts, and 1 service request draft):
+
+```bash
+npm run seed
+```
+
+Sign in at `/login` with:
+- **Email:** `demo@homevault.app`
+- **Password:** `Password123!`
+
+See [docs/DEMO_GUIDE.md](./docs/DEMO_GUIDE.md) for the step-by-step 2-minute walkthrough script.
+
+## Production Deployment
+
+HomeVault includes a multi-stage `Dockerfile`, `docker-compose.yml`, and [DEPLOYMENT.md](./DEPLOYMENT.md) covering Atlas Vector Search setup, unified vs. split hosting, private S3 storage, and external cron triggers.

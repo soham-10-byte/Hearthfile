@@ -1,0 +1,11 @@
+node_modules
+.git
+.env
+.data
+dist
+build
+coverage
+playwright-report
+test-results
+MD Files
+evals/results

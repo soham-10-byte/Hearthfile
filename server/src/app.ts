@@ -1,4 +1,6 @@
 import express, { Express, Request, Response } from "express";
+import path from "node:path";
+import { existsSync } from "node:fs";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -11,6 +13,7 @@ import { applianceRouter } from "./modules/appliances/appliance.routes.js";
 import { documentRouter } from "./modules/documents/document.routes.js";
 import { chatRouter } from "./modules/chat/chat.routes.js";
 import { notificationRouter, reminderRouter } from "./modules/reminders/reminder.routes.js";
+import { warrantyReminderScan } from "./modules/reminders/reminder.service.js";
 import { draftRouter } from "./modules/drafts/draft.routes.js";
 import { userRouter } from "./modules/user/user.routes.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
@@ -60,6 +63,25 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
   app.use("/api/user", userRouter);
   app.use("/api/admin", adminRouter);
 
+  // External cron scheduler endpoint per IMPLEMENTATION_PLAN.md Risk Register
+  app.post("/api/internal/run-reminders", async (req: Request, res: Response, next) => {
+    try {
+      const providedSecret = req.headers["x-cron-secret"];
+      if (env.INTERNAL_CRON_SECRET) {
+        if (providedSecret !== env.INTERNAL_CRON_SECRET) {
+          throw AppError.unauthenticated("Invalid cron secret");
+        }
+      } else if (env.NODE_ENV === "production") {
+        throw AppError.forbidden("INTERNAL_CRON_SECRET is not configured");
+      }
+
+      const result = await warrantyReminderScan();
+      res.status(200).json({ success: true, result });
+    } catch (err) {
+      next(err);
+    }
+  });
+
   // Optional custom / test routes injected before the 404 handler
   if (customRoutes) {
     customRoutes(app);
@@ -69,6 +91,21 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
   app.all("/api/*", (_req: Request, _res: Response, next) => {
     next(AppError.notFound("API route not found"));
   });
+
+  // Serve built React SPA in unified container / production deployments
+  if (env.NODE_ENV === "production" || env.SERVE_STATIC) {
+    const candidateDirs = [
+      path.resolve(process.cwd(), "client/dist"),
+      path.resolve(process.cwd(), "../client/dist"),
+    ];
+    const clientDistDir = candidateDirs.find((dir) => existsSync(path.join(dir, "index.html")));
+    if (clientDistDir) {
+      app.use(express.static(clientDistDir));
+      app.get("*", (_req: Request, res: Response) => {
+        res.sendFile(path.join(clientDistDir, "index.html"));
+      });
+    }
+  }
 
   // Central error handling
   app.use(errorMiddleware);

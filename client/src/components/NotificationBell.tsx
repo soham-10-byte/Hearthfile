@@ -176,6 +176,16 @@ export function NotificationBell() {
               ))
             )}
           </div>
+
+          <div className="px-4 py-2.5 border-t border-border bg-bg/50 text-center">
+            <Link
+              to="/notifications"
+              onClick={() => setIsOpen(false)}
+              className="text-xs font-semibold text-primary hover:underline"
+            >
+              View all notifications
+            </Link>
+          </div>
         </div>
       )}
     </div>

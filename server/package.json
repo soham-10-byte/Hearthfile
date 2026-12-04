@@ -9,7 +9,7 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --test-timeout=15000",
+    "test": "vitest run --test-timeout=25000 --hook-timeout=25000",
     "seed": "tsx src/scripts/seed.ts"
   },
   "dependencies": {

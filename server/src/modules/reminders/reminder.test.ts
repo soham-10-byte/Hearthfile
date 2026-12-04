@@ -177,4 +177,28 @@ describe("Phase 7: Reminders & Notifications (US-13, Rule FR-11)", () => {
       .set("Cookie", userCookie);
     expect(checkRes2.body.unreadCount).toBe(0);
   });
+
+  it("exposes /api/internal/run-reminders and enforces INTERNAL_CRON_SECRET when configured", async () => {
+    const { env } = await import("../../config/env.js");
+    const origSecret = env.INTERNAL_CRON_SECRET;
+
+    (env as any).INTERNAL_CRON_SECRET = "my-super-cron-secret";
+    try {
+      const unauthRes = await request(app).post("/api/internal/run-reminders");
+      expect(unauthRes.status).toBe(401);
+
+      const badRes = await request(app)
+        .post("/api/internal/run-reminders")
+        .set("x-cron-secret", "wrong-secret");
+      expect(badRes.status).toBe(401);
+
+      const okRes = await request(app)
+        .post("/api/internal/run-reminders")
+        .set("x-cron-secret", "my-super-cron-secret");
+      expect(okRes.status).toBe(200);
+      expect(okRes.body.success).toBe(true);
+    } finally {
+      (env as any).INTERNAL_CRON_SECRET = origSecret;
+    }
+  });
 });

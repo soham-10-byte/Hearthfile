@@ -215,7 +215,7 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
   };
 
   return (
-    <div className="flex flex-col h-[600px] bg-surface rounded-xl border border-border overflow-hidden shadow-sm">
+    <div className="flex flex-col h-[600px] max-w-3xl mx-auto bg-surface rounded-xl border border-border overflow-hidden shadow-sm">
       {/* Header */}
       <div className="px-5 py-3.5 border-b border-border bg-bg/50 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -244,8 +244,8 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
         )}
       </div>
 
-      {/* Main Messages Container */}
-      <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+      {/* Main Messages Container (aria-live="polite" per DESIGN.md Section 8) */}
+      <div aria-live="polite" className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
         {!hasIndexedManual ? (
           <div className="text-center py-12 px-4 max-w-md mx-auto">
             <FileQuestion className="w-12 h-12 text-muted/60 mx-auto mb-3" />
@@ -371,19 +371,26 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
             e.preventDefault();
             handleSend();
           }}
-          className="flex items-center gap-2"
+          className="flex items-end gap-2"
         >
-          <input
-            type="text"
+          <textarea
+            rows={1}
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
             disabled={isStreaming}
+            aria-label="Ask a question about this appliance"
             placeholder={
               hasIndexedManual
-                ? "Ask troubleshooting, warranty, error codes, or draft a service request..."
+                ? "Ask troubleshooting, warranty, error codes, or draft a service request... (Shift+Enter for new line)"
                 : "Ask about warranty, service drafts, or upload manual for troubleshooting..."
             }
-            className="flex-1 px-3.5 py-2.5 rounded-lg bg-bg border border-border text-xs text-text placeholder:text-muted/60 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50"
+            className="flex-1 px-3.5 py-2.5 rounded-lg bg-bg border border-border text-xs text-text placeholder:text-muted/60 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 resize-none min-h-[40px] max-h-28"
           />
 
           {isStreaming ? (
