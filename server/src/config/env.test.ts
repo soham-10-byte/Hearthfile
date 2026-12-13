@@ -40,4 +40,25 @@ describe("Environment Configuration (env.ts)", () => {
     const parsed = parseEnv(raw);
     expect(parsed.COOKIE_SECURE).toBe(true);
   });
+
+  it("should default COOKIE_SECURE to true in production unless explicitly false", () => {
+    const prodDefault = parseEnv({
+      NODE_ENV: "production",
+      PORT: "4000",
+      CLIENT_ORIGIN: "https://example.com",
+      MONGODB_URI: "mongodb://localhost:27017/homevault_prod",
+      JWT_SECRET: "minimum-16-characters-secret-key-1234",
+    });
+    expect(prodDefault.COOKIE_SECURE).toBe(true);
+
+    const prodOverride = parseEnv({
+      NODE_ENV: "production",
+      PORT: "4000",
+      CLIENT_ORIGIN: "http://localhost:4000",
+      MONGODB_URI: "mongodb://localhost:27017/homevault_prod",
+      JWT_SECRET: "minimum-16-characters-secret-key-1234",
+      COOKIE_SECURE: "false",
+    });
+    expect(prodOverride.COOKIE_SECURE).toBe(false);
+  });
 });

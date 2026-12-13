@@ -16,8 +16,8 @@ const EnvSchema = z.object({
   ),
   COOKIE_SECURE: z
     .string()
-    .transform((val) => val === "true")
-    .default("false"),
+    .optional()
+    .transform((val) => (val === undefined ? undefined : val === "true")),
 
   STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
   STORAGE_LOCAL_DIR: z.string().default("./.data/uploads"),
@@ -61,7 +61,9 @@ const EnvSchema = z.object({
   CLERK_SECRET_KEY: z.string().optional().default(""),
 });
 
-export type Env = z.infer<typeof EnvSchema>;
+export type Env = Omit<z.infer<typeof EnvSchema>, "COOKIE_SECURE"> & {
+  COOKIE_SECURE: boolean;
+};
 
 export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env): Env {
   const result = EnvSchema.safeParse(rawEnv);
@@ -77,7 +79,10 @@ export function parseEnv(rawEnv: NodeJS.ProcessEnv = process.env): Env {
   if (!data.CLERK_PUBLISHABLE_KEY && data.VITE_CLERK_PUBLISHABLE_KEY) {
     data.CLERK_PUBLISHABLE_KEY = data.VITE_CLERK_PUBLISHABLE_KEY;
   }
-  return data;
+  return {
+    ...data,
+    COOKIE_SECURE: data.COOKIE_SECURE ?? data.NODE_ENV === "production",
+  };
 }
 
 export const env = parseEnv(process.env);
