@@ -27,15 +27,16 @@ const EnvSchema = z.object({
   S3_ACCESS_KEY_ID: z.string().optional().default(""),
   S3_SECRET_ACCESS_KEY: z.string().optional().default(""),
 
-  LLM_PROVIDER: z.enum(["gemini", "anthropic", "openai"]).default("gemini"),
+  LLM_PROVIDER: z.enum(["gemini", "anthropic", "openai", "ollama"]).default("gemini"),
   LLM_API_KEY: z.string().optional().default(""),
   LLM_MODEL_CHAT: z.string().default("gemini-3.5-flash"),
   LLM_MODEL_FAST: z.string().default("gemini-3.5-flash-lite"),
   LLM_MODEL_EXTRACT: z.string().default("gemini-3.5-flash"),
-  EMBEDDING_PROVIDER: z.enum(["gemini", "openai"]).default("gemini"),
+  EMBEDDING_PROVIDER: z.enum(["gemini", "openai", "ollama"]).default("gemini"),
   EMBEDDING_API_KEY: z.string().optional().default(""),
   EMBEDDING_MODEL: z.string().default("gemini-embedding-001"),
   EMBEDDING_DIM: z.coerce.number().default(768),
+  OLLAMA_BASE_URL: z.string().url().default("http://localhost:11434"),
 
   RAG_TOP_K: z.coerce.number().default(6),
   RAG_MIN_SCORE: z.coerce.number().default(0.62),
