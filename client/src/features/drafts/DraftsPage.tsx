@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../auth/AuthContext";
 import {
   Mail,
   Send,
@@ -32,6 +33,7 @@ interface DraftItem {
 }
 
 export function DraftsPage() {
+  const { user } = useAuth();
   const queryClient = useQueryClient();
   const [selectedDraftId, setSelectedDraftId] = useState<string | null>(null);
 
@@ -42,10 +44,21 @@ export function DraftsPage() {
   const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [confirmSendOpen, setConfirmSendOpen] = useState(false);
 
+  // Clear local draft editor state when authenticated user changes
+  useEffect(() => {
+    setSelectedDraftId(null);
+    setRecipientEmail("");
+    setSubject("");
+    setBody("");
+    setStatusMessage(null);
+    setConfirmSendOpen(false);
+  }, [user?.id]);
+
   // Fetch all drafts
   const { data, isLoading } = useQuery<{ drafts: DraftItem[] }>({
-    queryKey: ["drafts"],
+    queryKey: ["drafts", user?.id],
     queryFn: () => apiFetch("/api/drafts"),
+    enabled: Boolean(user?.id),
   });
 
   const drafts = data?.drafts || [];
@@ -62,10 +75,12 @@ export function DraftsPage() {
 
   const selectedDraft = drafts.find((d) => d.id === selectedDraftId) || drafts[0] || null;
 
-  // Auto-select first draft on initial load
-  if (selectedDraft && selectedDraftId === null) {
-    handleSelectDraft(selectedDraft);
-  }
+  // Auto-select first draft when none is selected cleanly after render
+  useEffect(() => {
+    if (selectedDraft && selectedDraftId === null) {
+      handleSelectDraft(selectedDraft);
+    }
+  }, [selectedDraft, selectedDraftId]);
 
   // Update draft mutation
   const updateMutation = useMutation({

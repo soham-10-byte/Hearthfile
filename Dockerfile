@@ -13,6 +13,9 @@ COPY shared ./shared
 COPY server ./server
 COPY client ./client
 
+ARG VITE_CLERK_PUBLISHABLE_KEY=""
+ENV VITE_CLERK_PUBLISHABLE_KEY=${VITE_CLERK_PUBLISHABLE_KEY}
+
 RUN npm run build
 
 # Stage 2: Production runtime
@@ -34,7 +37,9 @@ COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/server/src/ai/prompts ./server/dist/ai/prompts
 COPY --from=builder /app/client/dist ./client/dist
 
-RUN mkdir -p /app/.data/uploads
+RUN mkdir -p /app/.data/uploads && chown -R node:node /app
+
+USER node
 
 EXPOSE 4000
 

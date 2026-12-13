@@ -34,6 +34,7 @@ export async function registerUser(input: RegisterInput): Promise<AuthResult> {
   const token = signToken({
     userId: user._id.toString(),
     email: user.email,
+    tokenVersion: user.tokenVersion ?? 0,
   });
 
   return {
@@ -62,6 +63,7 @@ export async function loginUser(input: LoginInput): Promise<AuthResult> {
   const token = signToken({
     userId: user._id.toString(),
     email: user.email,
+    tokenVersion: user.tokenVersion ?? 0,
   });
 
   return {
@@ -109,9 +111,12 @@ export async function findOrCreateUserByClerkId(params: {
     return user;
   }
 
-  // Link existing account matching verified Clerk email
+  // Link existing account matching verified Clerk email only if not already bound to another Clerk user
   user = await UserModel.findOne({ email: normalizedEmail });
   if (user) {
+    if (user.clerkId && user.clerkId !== clerkId) {
+      throw new AppError("VALIDATION_ERROR", "This email is already linked to a different Clerk account.", 409);
+    }
     user.clerkId = clerkId;
     await user.save();
     return user;

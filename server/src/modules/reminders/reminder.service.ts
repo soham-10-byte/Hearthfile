@@ -8,6 +8,7 @@ import { logger } from "../../lib/logger.js";
 export interface ScanOptions {
   now?: Date;
   sendEmail?: boolean;
+  userId?: string;
 }
 
 export interface ScanResult {
@@ -53,16 +54,22 @@ export async function warrantyReminderScan(options: ScanOptions = {}): Promise<S
     );
 
     // Query appliances with warranty endDate on the target calendar day and reminders not muted
-    const appliances = await ApplianceModel.find({
+    const queryFilter: Record<string, unknown> = {
       "warranty.endDate": { $gte: dayStart, $lte: dayEnd },
       remindersMuted: { $ne: true },
-    }).populate("userId");
+    };
+    if (options.userId) {
+      queryFilter.userId = new Types.ObjectId(options.userId);
+    }
+
+    const appliances = await ApplianceModel.find(queryFilter).populate("userId");
 
     scannedCount += appliances.length;
 
     for (const appliance of appliances) {
       const user = appliance.userId as any;
       if (!user || !user.email) continue;
+      if (user.settings && user.settings.remindersEnabled === false) continue;
 
       const endDateFormatted = format(appliance.warranty.endDate!, "yyyy-MM-dd");
       const category = appliance.category || "other";

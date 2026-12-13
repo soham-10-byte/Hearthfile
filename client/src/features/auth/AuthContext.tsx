@@ -1,6 +1,7 @@
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useRef, useState } from "react";
 import { useAuth as useClerkAuth, useUser as useClerkUser } from "@clerk/react";
 import { apiFetch, setAuthTokenGetter } from "../../lib/api";
+import { queryClient } from "../../lib/queryClient";
 import { LoginInput, RegisterInput } from "@homevault/shared";
 
 export const CLERK_PUBLISHABLE_KEY = (
@@ -31,6 +32,7 @@ function ClerkAuthProvider({ children }: { children: React.ReactNode }) {
   const { user: clerkUser } = useClerkUser();
   const [user, setUser] = useState<User | null>(null);
   const [isSyncing, setIsSyncing] = useState(true);
+  const lastClerkIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     setAuthTokenGetter(() => getToken());
@@ -41,9 +43,21 @@ function ClerkAuthProvider({ children }: { children: React.ReactNode }) {
     if (!isLoaded) return;
 
     if (!isSignedIn) {
+      if (lastClerkIdRef.current !== null) {
+        queryClient.clear();
+        lastClerkIdRef.current = null;
+      }
       setUser(null);
       setIsSyncing(false);
       return;
+    }
+
+    const currentClerkId = clerkUser?.id ?? null;
+    if (lastClerkIdRef.current && currentClerkId && lastClerkIdRef.current !== currentClerkId) {
+      queryClient.clear();
+    }
+    if (currentClerkId) {
+      lastClerkIdRef.current = currentClerkId;
     }
 
     let cancelled = false;
@@ -82,6 +96,8 @@ function ClerkAuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await signOut();
+    queryClient.clear();
+    lastClerkIdRef.current = null;
     setUser(null);
   };
 
@@ -108,11 +124,15 @@ function LegacyAuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     apiFetch<{ user: User }>("/api/auth/me")
       .then((data) => setUser(data.user))
-      .catch(() => setUser(null))
+      .catch(() => {
+        queryClient.clear();
+        setUser(null);
+      })
       .finally(() => setIsLoading(false));
   }, []);
 
   const login = async (input: LoginInput) => {
+    queryClient.clear();
     const data = await apiFetch<{ user: User }>("/api/auth/login", {
       method: "POST",
       body: JSON.stringify(input),
@@ -121,6 +141,7 @@ function LegacyAuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const register = async (input: RegisterInput) => {
+    queryClient.clear();
     const data = await apiFetch<{ user: User }>("/api/auth/register", {
       method: "POST",
       body: JSON.stringify(input),
@@ -130,6 +151,7 @@ function LegacyAuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     await apiFetch("/api/auth/logout", { method: "POST" });
+    queryClient.clear();
     setUser(null);
   };
 

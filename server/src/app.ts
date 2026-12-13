@@ -1,6 +1,7 @@
 import express, { Express, Request, Response } from "express";
 import path from "node:path";
 import { existsSync } from "node:fs";
+import { createHash, timingSafeEqual } from "node:crypto";
 import helmet from "helmet";
 import cors from "cors";
 import cookieParser from "cookie-parser";
@@ -20,13 +21,52 @@ import { draftRouter } from "./modules/drafts/draft.routes.js";
 import { userRouter } from "./modules/user/user.routes.js";
 import { adminRouter } from "./modules/admin/admin.routes.js";
 
+function getClerkCspOrigins(): string[] {
+  const pk = env.CLERK_PUBLISHABLE_KEY || "";
+  const parts = pk.split("_");
+  if (parts.length >= 3) {
+    try {
+      const decoded = Buffer.from(parts.slice(2).join("_"), "base64").toString("utf8").replace(/\$$/, "");
+      if (/^[A-Za-z0-9.-]+$/.test(decoded)) {
+        return [`https://${decoded}`];
+      }
+    } catch {
+      // ignore decode failure
+    }
+  }
+  return [];
+}
+
+function timingSafeSecretMatch(provided: unknown, expected: string): boolean {
+  if (typeof provided !== "string" || !provided) return false;
+  const a = createHash("sha256").update(provided).digest();
+  const b = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(a, b);
+}
+
 export function createApp(customRoutes?: (app: Express) => void): Express {
   const app = express();
 
-  // Security headers (allow Clerk external scripts/frames when Clerk is enabled)
+  // Trust single reverse-proxy hop in production so IP rate limiting keys on client IP
+  app.set("trust proxy", env.NODE_ENV === "production" ? 1 : false);
+
+  // Security headers (enforce Clerk-compatible CSP directives rather than disabling CSP)
+  const clerkOrigins = getClerkCspOrigins();
   app.use(
     helmet({
-      contentSecurityPolicy: isClerkConfigured() ? false : undefined,
+      contentSecurityPolicy: isClerkConfigured()
+        ? {
+            directives: {
+              defaultSrc: ["'self'"],
+              scriptSrc: ["'self'", ...clerkOrigins, "https://*.clerk.accounts.dev", "https://challenges.cloudflare.com"],
+              connectSrc: ["'self'", ...clerkOrigins, "https://*.clerk.accounts.dev", "https://clerk-telemetry.com"],
+              frameSrc: ["'self'", ...clerkOrigins, "https://*.clerk.accounts.dev", "https://challenges.cloudflare.com"],
+              imgSrc: ["'self'", "data:", "blob:", "https://img.clerk.com"],
+              styleSrc: ["'self'", "'unsafe-inline'"],
+              workerSrc: ["'self'", "blob:"],
+            },
+          }
+        : undefined,
     })
   );
 
@@ -58,13 +98,11 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
   // Request ID
   app.use(requestIdMiddleware);
 
-  // Health check endpoint
+  // Health check endpoint (do not expose NODE_ENV to unauthenticated callers)
   app.get("/api/health", (_req: Request, res: Response) => {
     res.status(200).json({
       status: "ok",
       timestamp: new Date().toISOString(),
-      uptime: process.uptime(),
-      env: env.NODE_ENV,
     });
   });
 
@@ -79,16 +117,15 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
   app.use("/api/user", userRouter);
   app.use("/api/admin", adminRouter);
 
-  // External cron scheduler endpoint per IMPLEMENTATION_PLAN.md Risk Register
+  // External cron scheduler endpoint (always fail closed unless INTERNAL_CRON_SECRET is set and matches)
   app.post("/api/internal/run-reminders", async (req: Request, res: Response, next) => {
     try {
-      const providedSecret = req.headers["x-cron-secret"];
-      if (env.INTERNAL_CRON_SECRET) {
-        if (providedSecret !== env.INTERNAL_CRON_SECRET) {
-          throw AppError.unauthenticated("Invalid cron secret");
-        }
-      } else if (env.NODE_ENV === "production") {
+      if (!env.INTERNAL_CRON_SECRET) {
         throw AppError.forbidden("INTERNAL_CRON_SECRET is not configured");
+      }
+      const providedSecret = req.headers["x-cron-secret"];
+      if (!timingSafeSecretMatch(providedSecret, env.INTERNAL_CRON_SECRET)) {
+        throw AppError.unauthenticated("Invalid cron secret");
       }
 
       const result = await warrantyReminderScan();

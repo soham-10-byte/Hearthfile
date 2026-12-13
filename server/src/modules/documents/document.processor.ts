@@ -52,14 +52,13 @@ export async function processDocument(documentId: string): Promise<void> {
       isScanned = pdfResult.isScanned;
     }
 
-    // Prepare image payload if image or scanned document
-    const imagePayload =
-      doc.mimeType.startsWith("image/") || isScanned
-        ? {
-            mimeType: doc.mimeType.startsWith("image/") ? doc.mimeType : "image/png",
-            data: fileBuffer,
-          }
-        : undefined;
+    // Prepare image payload only when uploaded file is actually an image
+    const imagePayload = doc.mimeType.startsWith("image/")
+      ? {
+          mimeType: doc.mimeType,
+          data: fileBuffer,
+        }
+      : undefined;
 
     // Run classification if kind is generic "other"
     if (doc.kind === "other") {

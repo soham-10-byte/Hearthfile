@@ -14,6 +14,9 @@ export const setReminderPreferenceTool: Tool<SetReminderPreferenceArgs> = {
   description: "Mutes or unmutes warranty expiration reminder emails for a specific appliance.",
   argsSchema: SetReminderPreferenceArgsSchema,
   async execute(args: SetReminderPreferenceArgs, ctx: ToolContext) {
+    if (ctx.currentApplianceId && args.applianceId !== ctx.currentApplianceId) {
+      return { error: "Action is restricted to the active appliance in this chat session." };
+    }
     try {
       const updated = await updateAppliance(ctx.userId, args.applianceId, {
         remindersMuted: args.muted,

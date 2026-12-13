@@ -14,6 +14,8 @@ export interface ExtractionPipelineResult {
   isDerivedEndDate: boolean;
 }
 
+const MAX_EXTRACT_TEXT_CHARS = 200_000;
+
 export async function extractDocument(params: {
   text?: string;
   image?: { mimeType: string; data: Buffer };
@@ -21,8 +23,9 @@ export async function extractDocument(params: {
   requestId: string;
 }): Promise<ExtractionPipelineResult> {
   const gateway = getLlmGateway();
+  const boundedText = params.text ? params.text.slice(0, MAX_EXTRACT_TEXT_CHARS) : undefined;
   const prompt = await loadPrompt("extract.v1", {
-    documentText: params.text || "[Visual image uploaded for extraction]",
+    documentText: boundedText || "[Visual image uploaded for extraction]",
   });
 
   let rawExtraction: ExtractionData | null = null;
@@ -55,7 +58,7 @@ export async function extractDocument(params: {
         const repairPrompt = await loadPrompt("repair.v1", {
           validationErrors: JSON.stringify(lastError, null, 2),
           previousOutput: "[Invalid Schema Output]",
-          documentText: params.text || "[Visual image uploaded]",
+          documentText: boundedText || "[Visual image uploaded]",
         });
 
         const { data } = await gateway.generateObject({

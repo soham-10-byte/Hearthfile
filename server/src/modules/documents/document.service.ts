@@ -103,23 +103,31 @@ export async function uploadDocument(
   // Store privately via adapter (never public URL per Rule C5)
   const storage = getStorage();
   await storage.put(storageKey, file.buffer, { mimeType: detectedType.mime });
+  try {
+    const doc = await DocumentModel.create({
+      _id: documentId,
+      userId: new Types.ObjectId(userId),
+      applianceId: options.applianceId ? new Types.ObjectId(options.applianceId) : null,
+      kind: options.kindHint || "invoice",
+      originalName: path.basename(file.originalname || `upload.${fileExt}`),
+      mimeType: detectedType.mime,
+      sizeBytes: file.size,
+      storageKey,
+      status: "queued",
+    });
 
-  const doc = await DocumentModel.create({
-    _id: documentId,
-    userId: new Types.ObjectId(userId),
-    applianceId: options.applianceId ? new Types.ObjectId(options.applianceId) : null,
-    kind: options.kindHint || "invoice",
-    originalName: path.basename(file.originalname || `upload.${fileExt}`),
-    mimeType: detectedType.mime,
-    sizeBytes: file.size,
-    storageKey,
-    status: "queued",
-  });
+    // Enqueue async processing
+    await enqueueDocument(documentId.toString());
 
-  // Enqueue async processing
-  await enqueueDocument(documentId.toString());
-
-  return toDTO(doc);
+    return toDTO(doc);
+  } catch (error) {
+    try {
+      await storage.delete(storageKey);
+    } catch {
+      // Preserve the original failure; cleanup is best effort.
+    }
+    throw error;
+  }
 }
 
 export async function getDocumentById(userId: string, documentId: string): Promise<DocumentDTO> {

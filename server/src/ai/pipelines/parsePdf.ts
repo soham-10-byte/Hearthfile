@@ -102,6 +102,12 @@ export async function parsePdf(buffer: Buffer): Promise<ParsedPdfResult> {
 
     const combinedText = pages.map((p) => p.text).join("\n\n");
     const totalChars = combinedText.length;
+    const MAX_MANUAL_CHARS = 2_000_000;
+    if (totalChars > MAX_MANUAL_CHARS) {
+      throw AppError.validation(
+        `Extracted PDF text exceeds maximum allowed length of ${MAX_MANUAL_CHARS} characters.`
+      );
+    }
     const avgCharsPerPage = totalChars / Math.max(numPages, 1);
     const isScanned = avgCharsPerPage < 50;
 

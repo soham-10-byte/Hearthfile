@@ -55,6 +55,9 @@ async function fetchClerkProfile(clerkUserId: string): Promise<{ email: string; 
   if (!email) {
     throw AppError.unauthenticated("Clerk user account is missing an email address.");
   }
+  if (primaryEmailObj?.verification?.status !== "verified") {
+    throw AppError.unauthenticated("Verified primary email address is required.");
+  }
 
   const name =
     [clerkUser.firstName, clerkUser.lastName].filter(Boolean).join(" ").trim() ||
@@ -122,9 +125,13 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
       return;
     }
 
-    const userExists = await UserModel.exists({ _id: payload.userId });
-    if (!userExists) {
+    const dbUser = await UserModel.findById(payload.userId).select("tokenVersion").lean();
+    if (!dbUser) {
       next(AppError.unauthenticated("User account not found. Please log in again."));
+      return;
+    }
+    if ((dbUser.tokenVersion ?? 0) !== (payload.tokenVersion ?? 0)) {
+      next(AppError.unauthenticated("Session has been revoked. Please log in again."));
       return;
     }
 

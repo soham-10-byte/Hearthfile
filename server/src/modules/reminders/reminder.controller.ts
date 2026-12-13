@@ -43,10 +43,19 @@ export async function handleMarkAllRead(req: Request, res: Response, next: NextF
 
 export async function handleTriggerScan(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    // Can be invoked by authenticated user or admin/internal cron
+    let scanDate: Date | undefined = undefined;
+    if (req.body?.date !== undefined) {
+      scanDate = new Date(req.body.date);
+      if (Number.isNaN(scanDate.getTime())) {
+        throw AppError.validation("Invalid scan date provided");
+      }
+    }
+
+    // Strictly scoped to the authenticated user's own appliances
     const result = await warrantyReminderScan({
-      now: req.body?.date ? new Date(req.body.date) : undefined,
+      now: scanDate,
       sendEmail: req.body?.sendEmail ?? true,
+      userId: req.user!.userId,
     });
     res.status(200).json({ success: true, result });
   } catch (error) {

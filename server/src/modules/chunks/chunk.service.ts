@@ -1,10 +1,15 @@
 import { Types } from "mongoose";
 import { ChunkModel } from "./chunk.model.js";
+import { DocumentModel } from "../documents/document.model.js";
+import { ApplianceModel } from "../appliances/appliance.model.js";
+import { UserModel } from "../auth/user.model.js";
 import { ChunkOutput } from "../../ai/pipelines/chunk.js";
 import { getLlmGateway } from "../../ai/gateway/index.js";
 import { env } from "../../config/env.js";
 import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
+
+const MAX_MANUAL_CHUNKS = 500;
 
 export interface IngestChunksParams {
   userId: string;
@@ -29,6 +34,12 @@ export async function ingestChunks(params: {
 
   if (chunks.length === 0) {
     return 0;
+  }
+
+  if (chunks.length > MAX_MANUAL_CHUNKS) {
+    throw AppError.validation(
+      `Manual produces ${chunks.length} chunks, exceeding maximum limit of ${MAX_MANUAL_CHUNKS}.`
+    );
   }
 
   logger.info(
@@ -81,6 +92,21 @@ export async function ingestChunks(params: {
         tokenCount: chunk.tokenCount,
       });
     }
+  }
+
+  // Guard against async resurrection if user/appliance/document was deleted during embedding
+  const [userExists, applianceExists, docExists] = await Promise.all([
+    UserModel.exists({ _id: userId }),
+    ApplianceModel.exists({ _id: applianceId, userId: new Types.ObjectId(userId) }),
+    DocumentModel.exists({ _id: documentId, userId: new Types.ObjectId(userId) }),
+  ]);
+
+  if (!userExists || !applianceExists || !docExists) {
+    logger.warn(
+      { userId, applianceId, documentId },
+      "Aborted chunk ingestion because parent user, appliance, or document no longer exists"
+    );
+    return 0;
   }
 
   // Idempotency: Delete existing chunks for this document before inserting

@@ -9,6 +9,7 @@ import { ApplianceModel, IAppliance } from "./appliance.model.js";
 import { scoped } from "../../lib/scoped.js";
 import { calculateWarrantyStatus } from "./warranty.helper.js";
 import { cascadeDeleteAppliance } from "./cascade.service.js";
+import { AppError } from "../../lib/errors.js";
 
 function toDTO(doc: IAppliance, userTimezone?: string): ApplianceDTO {
   const warrantyCalc = calculateWarrantyStatus(
@@ -178,6 +179,9 @@ export async function listAppliances(
   }
 
   if (query.cursor) {
+    if (!Types.ObjectId.isValid(query.cursor)) {
+      throw AppError.validation("Invalid appliance cursor");
+    }
     filter._id = { $lt: new Types.ObjectId(query.cursor) };
   }
 
@@ -220,22 +224,26 @@ export async function listAppliances(
   const rawDocs = await scoped(ApplianceModel, userId)
     .find(filter)
     .sort(sortOptions)
-    .limit(limit + 1)
     .lean();
 
-  let hasNext = false;
-  let itemsDocs = rawDocs;
-  if (rawDocs.length > limit) {
-    hasNext = true;
-    itemsDocs = rawDocs.slice(0, limit);
-  }
+  const statusFilteredDocs = query.status
+    ? rawDocs.filter((doc) => {
+        const calc = calculateWarrantyStatus(
+          {
+            endDate: doc.warranty?.endDate,
+            startDate: doc.warranty?.startDate,
+            purchaseDate: doc.purchase?.date,
+          },
+          { timeZone: userTimezone }
+        );
+        return calc.status === query.status;
+      })
+    : rawDocs;
+
+  const hasNext = statusFilteredDocs.length > limit;
+  const itemsDocs = statusFilteredDocs.slice(0, limit);
 
   let items = itemsDocs.map((d) => toDTO(d as unknown as IAppliance, userTimezone));
-
-  // If status query is specified, filter by computed status
-  if (query.status) {
-    items = items.filter((item) => item.warrantyStatus === query.status);
-  }
 
   const nextCursor = hasNext && itemsDocs.length > 0 ? itemsDocs[itemsDocs.length - 1]._id.toString() : undefined;
 

@@ -13,6 +13,7 @@ import { getStorage } from "../../lib/storage/index.js";
 import { createClerkClient } from "@clerk/express";
 import { isClerkConfigured } from "../../middleware/auth.js";
 import { env } from "../../config/env.js";
+import { clearAuthCookie } from "../auth/jwt.js";
 import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 
@@ -153,11 +154,8 @@ export async function handleDeleteAccount(req: Request, res: Response, next: Nex
       }
     }
 
-    // 4. Clear auth cookie
-    res.clearCookie("hv_session", {
-      httpOnly: true,
-      sameSite: "lax",
-    });
+    // 4. Clear auth cookie with matching flags
+    clearAuthCookie(res);
 
     res.status(200).json({ success: true, message: "Account and all associated data have been permanently deleted." });
   } catch (error) {

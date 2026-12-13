@@ -121,10 +121,31 @@ describe("Auth Routes (/api/auth) - US-1, Rule C3, C4", () => {
     expect(meRes.body.user.email).toBe("me@example.com");
   });
 
-  it("POST /api/auth/logout clears the session cookie", async () => {
-    const res = await request(app).post("/api/auth/logout");
+  it("POST /api/auth/logout clears the session cookie and revokes captured JWT via tokenVersion", async () => {
+    const regRes = await request(app).post("/api/auth/register").send({
+      email: "revoke@example.com",
+      password: "Password123!",
+      name: "Revoke User",
+    });
+    const capturedCookie = regRes.headers["set-cookie"][0];
+
+    const res = await request(app).post("/api/auth/logout").set("Cookie", capturedCookie);
     expect(res.status).toBe(200);
     const cookies = res.headers["set-cookie"];
     expect(cookies[0]).toMatch(/hv_session=;/);
+
+    // Replaying the captured session cookie after logout must fail with 401
+    const replayRes = await request(app).get("/api/auth/me").set("Cookie", capturedCookie);
+    expect(replayRes.status).toBe(401);
+  });
+
+  it("POST /api/auth/login rejects non-JSON Content-Type (Login CSRF defense)", async () => {
+    const res = await request(app)
+      .post("/api/auth/login")
+      .type("form")
+      .send({ email: "someone@example.com", password: "password123" });
+
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
   });
 });

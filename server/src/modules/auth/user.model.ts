@@ -5,6 +5,7 @@ export interface IUser extends Document {
   clerkId?: string | null;
   email: string;
   passwordHash?: string;
+  tokenVersion?: number;
   name: string;
   timezone: string;
   settings: {
@@ -38,6 +39,10 @@ const UserSchema = new Schema<IUser>(
     passwordHash: {
       type: String,
       required: false,
+    },
+    tokenVersion: {
+      type: Number,
+      default: 0,
     },
     name: {
       type: String,

@@ -71,4 +71,29 @@ describe("Phase 8: Admin LLM Usage & Telemetry Endpoint (/api/admin/llm-usage)",
     const res = await request(app).get("/api/admin/llm-usage");
     expect(res.status).toBe(401);
   });
+
+  it("ignores scope=global and never returns another user's telemetry logs", async () => {
+    const otherUid = new mongoose.Types.ObjectId();
+    await LlmLogModel.create({
+      userId: otherUid,
+      requestId: "other-req",
+      task: "classify",
+      provider: "gemini",
+      model: "gemini-3.5-flash-lite",
+      promptVersion: "v1",
+      inputTokens: 9999,
+      outputTokens: 111,
+      costUsd: 0.99,
+      latencyMs: 500,
+      status: "ok",
+    });
+
+    const res = await request(app)
+      .get("/api/admin/llm-usage?scope=global")
+      .set("Cookie", userCookie);
+
+    expect(res.status).toBe(200);
+    expect(res.body.summary.totalCalls).toBe(0);
+    expect(res.body.recentLogs).toHaveLength(0);
+  });
 });

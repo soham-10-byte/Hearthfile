@@ -5,7 +5,11 @@ import { createDraft } from "../../modules/drafts/draft.service.js";
 
 const CreateServiceDraftArgsSchema = z.object({
   applianceId: z.string().describe("ID of the appliance needing service"),
-  issueDescription: z.string().min(5, "issueDescription must be at least 5 characters").describe("Fact-based description of the malfunction, error code, or issue"),
+  issueDescription: z
+    .string()
+    .min(5, "issueDescription must be at least 5 characters")
+    .max(2000, "issueDescription cannot exceed 2000 characters")
+    .describe("Fact-based description of the malfunction, error code, or issue"),
 });
 
 type CreateServiceDraftArgs = z.infer<typeof CreateServiceDraftArgsSchema>;
@@ -15,6 +19,9 @@ export const createServiceDraftTool: Tool<CreateServiceDraftArgs> = {
   description: "Creates an email draft for a manufacturer service request with appliance serial, purchase, and issue details. Strictly creates a draft for user review; never sends email directly.",
   argsSchema: CreateServiceDraftArgsSchema,
   async execute(args: CreateServiceDraftArgs, ctx: ToolContext) {
+    if (ctx.currentApplianceId && args.applianceId !== ctx.currentApplianceId) {
+      return { error: "Action is restricted to the active appliance in this chat session." };
+    }
     try {
       const appliance = await getApplianceById(ctx.userId, args.applianceId);
 

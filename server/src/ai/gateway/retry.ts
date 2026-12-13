@@ -2,7 +2,7 @@ import { logger } from "../../lib/logger.js";
 import { AppError } from "../../lib/errors.js";
 
 export async function withRetry<T>(
-  fn: () => Promise<T>,
+  fn: (signal: AbortSignal) => Promise<T>,
   options: {
     maxRetries?: number;
     initialDelayMs?: number;
@@ -22,7 +22,7 @@ export async function withRetry<T>(
     const timeoutHandle = setTimeout(() => abortController.abort(), timeoutMs);
 
     try {
-      const result = await fn();
+      const result = await fn(abortController.signal);
       clearTimeout(timeoutHandle);
       return result;
     } catch (err: any) {

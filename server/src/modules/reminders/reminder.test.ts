@@ -202,4 +202,62 @@ describe("Phase 7: Reminders & Notifications (US-13, Rule FR-11)", () => {
       (env as any).INTERNAL_CRON_SECRET = origSecret;
     }
   });
+
+  it("fails closed with 403 on /api/internal/run-reminders when INTERNAL_CRON_SECRET is unset", async () => {
+    const { env } = await import("../../config/env.js");
+    const origSecret = env.INTERNAL_CRON_SECRET;
+    (env as any).INTERNAL_CRON_SECRET = "";
+    try {
+      const res = await request(app).post("/api/internal/run-reminders");
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe("FORBIDDEN");
+    } finally {
+      (env as any).INTERNAL_CRON_SECRET = origSecret;
+    }
+  });
+
+  it("scopes POST /api/reminders/scan strictly to the authenticated user and validates date", async () => {
+    // Register second user with an appliance expiring in 30 days
+    const bobReg = await request(app).post("/api/auth/register").send({
+      email: "bob_reminder@example.com",
+      password: "Password123!",
+      name: "Bob",
+    });
+    const bobCookie = bobReg.headers["set-cookie"][0];
+    const expiry30 = addDays(mockToday, 30);
+
+    await request(app)
+      .post("/api/appliances")
+      .set("Cookie", bobCookie)
+      .send({
+        name: "Bob Dishwasher",
+        brand: "Bosch",
+        category: "dishwasher",
+        purchase: { currency: "INR" },
+        warranty: { endDate: expiry30.toISOString() },
+        remindersMuted: false,
+      });
+
+    // Reject invalid date
+    const badDateRes = await request(app)
+      .post("/api/reminders/scan")
+      .set("Cookie", userCookie)
+      .send({ date: "not-a-date" });
+    expect(badDateRes.status).toBe(400);
+
+    // User A triggers scan -> only User A's appliances are processed (Bob gets 0 emails/notifications)
+    const scanRes = await request(app)
+      .post("/api/reminders/scan")
+      .set("Cookie", userCookie)
+      .send({ date: mockToday.toISOString() });
+
+    expect(scanRes.status).toBe(200);
+    const bobMails = mailerService
+      .getSentMails()
+      .filter((m) => m.to === "bob_reminder@example.com");
+    expect(bobMails).toHaveLength(0);
+
+    const bobNotifs = await request(app).get("/api/notifications").set("Cookie", bobCookie);
+    expect(bobNotifs.body.unreadCount).toBe(0);
+  });
 });

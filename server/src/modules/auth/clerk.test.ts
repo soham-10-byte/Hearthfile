@@ -103,4 +103,29 @@ describe("Clerk Authentication & Tenant Provisioning", () => {
 
     expect(crossRes.status).toBe(404);
   });
+
+  it("refuses to overwrite an account already bound to a different clerkId", async () => {
+    await UserModel.create({
+      email: "victim@example.com",
+      name: "Original Owner",
+      clerkId: "user_clerk_original",
+    });
+
+    setClerkTestHooks({
+      getUserId: (req) => (req.headers["x-test-clerk-user"] as string) || null,
+      fetchUser: async () => ({
+        email: "victim@example.com",
+        name: "Attacker",
+      }),
+    });
+
+    const res = await request(app)
+      .get("/api/auth/me")
+      .set("x-test-clerk-user", "user_clerk_attacker");
+
+    expect(res.status).toBe(409);
+
+    const dbUser = await UserModel.findOne({ email: "victim@example.com" });
+    expect(dbUser!.clerkId).toBe("user_clerk_original");
+  });
 });

@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { queryClient } from "./lib/queryClient";
 import { AuthProvider, useAuth } from "./features/auth/AuthContext";
 import { Navbar } from "./components/Navbar";
 import { LoginPage } from "./features/auth/LoginPage";
@@ -13,14 +14,7 @@ import { SettingsPage } from "./features/settings/SettingsPage";
 import { LlmUsagePage } from "./features/admin/LlmUsagePage";
 import { NotificationsPage } from "./features/notifications/NotificationsPage";
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      retry: 1,
-      refetchOnWindowFocus: false,
-    },
-  },
-});
+// Shared queryClient imported from ./lib/queryClient so auth transitions clear user cache.
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();

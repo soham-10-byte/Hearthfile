@@ -23,10 +23,10 @@ export async function loadPrompt(
   const match = name.match(/v\d+/);
   const version = match ? match[0] : "v1";
 
-  // Replace {{variable}} template placeholders
+  // Replace {{variable}} template placeholders (function replacer prevents $& / $1 expansion)
   for (const [key, value] of Object.entries(variables)) {
     const regex = new RegExp(`{{${key}}}`, "g");
-    raw = raw.replace(regex, String(value));
+    raw = raw.replace(regex, () => String(value));
   }
 
   return {

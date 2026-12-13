@@ -11,7 +11,7 @@ export interface ChunkDTO {
 }
 
 export const ManualSearchQuerySchema = z.object({
-  q: z.string().min(1, "Query cannot be empty"),
+  q: z.string().min(1, "Query cannot be empty").max(500, "Query cannot exceed 500 characters"),
   topK: z.coerce.number().min(1).max(20).optional().default(6),
 });
 

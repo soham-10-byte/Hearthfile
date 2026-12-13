@@ -28,7 +28,7 @@ router.post("/", uploadRateLimiter, upload.single("file"), handleUploadDocument)
 router.get("/", handleListDocuments);
 router.get("/:id", handleGetDocument);
 router.post("/:id/confirm", handleConfirmDocument);
-router.post("/:id/retry", handleRetryDocument);
+router.post("/:id/retry", uploadRateLimiter, handleRetryDocument);
 router.get("/:id/file", handleStreamDocumentFile);
 router.delete("/:id", handleDeleteDocument);
 

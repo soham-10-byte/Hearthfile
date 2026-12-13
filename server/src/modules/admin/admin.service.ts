@@ -60,15 +60,14 @@ export interface LlmUsageStatsResponse {
 
 export async function getLlmUsageStats(
   userId: string,
-  requestedScope?: string
+  _requestedScope?: string
 ): Promise<LlmUsageStatsResponse> {
-  // Only allow global dev view outside production; always tenant-scoped in production
-  const scope: "user" | "global" =
-    requestedScope === "global" && env.NODE_ENV !== "production" ? "global" : "user";
+  // Always tenant-scoped to the authenticated user (Rule C1 & C2)
+  const scope: "user" = "user";
 
   const uid = new Types.ObjectId(userId);
-  const logFilter = scope === "global" ? {} : { userId: uid };
-  const msgFilter = scope === "global" ? { role: "assistant" } : { userId: uid, role: "assistant" };
+  const logFilter = { userId: uid };
+  const msgFilter = { userId: uid, role: "assistant" as const };
 
   const [logs, assistantMessages, userDoc] = await Promise.all([
     LlmLogModel.find(logFilter).sort({ createdAt: -1 }).limit(1000).lean(),

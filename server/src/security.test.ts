@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
 import request from "supertest";
 import mongoose from "mongoose";
+import { formatInTimeZone } from "date-fns-tz";
 import { createApp } from "./app.js";
 import { UserModel } from "./modules/auth/user.model.js";
 import { DocumentModel } from "./modules/documents/document.model.js";
@@ -129,7 +130,7 @@ describe("Phase 8 Security Hardening & Guardrail Verification (Rules C1-C9, E11)
 
   it("RULE E11 & NFR-5: Enforces per-user daily LLM token budget and returns 429 BUDGET_EXCEEDED", async () => {
     // Exhaust Alice's daily token budget
-    const todayKey = new Date().toISOString().slice(0, 10);
+    const todayKey = formatInTimeZone(new Date(), env.APP_TIMEZONE, "yyyy-MM-dd");
     await UserModel.updateOne(
       { _id: new mongoose.Types.ObjectId(userId) },
       { $set: { "llmBudget.dayKey": todayKey, "llmBudget.tokensUsed": env.USER_DAILY_TOKEN_BUDGET } }
@@ -158,5 +159,22 @@ describe("Phase 8 Security Hardening & Guardrail Verification (Rules C1-C9, E11)
     expect(chatRes.status).toBe(429);
     expect(chatRes.body.error.code).toBe("BUDGET_EXCEEDED");
     expect(chatRes.body.error.message).toContain("Daily AI limit reached");
+  });
+
+  it("Atomically resets daily LLM budget on day rollover and increments safely", async () => {
+    const { recordTokenUsage } = await import("./ai/gateway/budget.js");
+
+    await UserModel.updateOne(
+      { _id: new mongoose.Types.ObjectId(userId) },
+      { $set: { "llmBudget.dayKey": "2020-01-01", "llmBudget.tokensUsed": 99999 } }
+    );
+
+    await recordTokenUsage(userId, 120);
+    await recordTokenUsage(userId, 80);
+
+    const updated = await UserModel.findById(userId);
+    const todayKey = formatInTimeZone(new Date(), env.APP_TIMEZONE, "yyyy-MM-dd");
+    expect(updated?.llmBudget?.dayKey).toBe(todayKey);
+    expect(updated?.llmBudget?.tokensUsed).toBe(200);
   });
 });
