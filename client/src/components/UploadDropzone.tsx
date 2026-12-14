@@ -1,8 +1,9 @@
 import React, { useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { Upload, FileText, CheckCircle2, X, ShieldAlert } from "lucide-react";
+import { Upload, FileText, CheckCircle2, X, AlertCircle } from "lucide-react";
 import { DocumentKind } from "@homevault/shared";
 import { authFetch } from "../lib/api";
+import { useToast } from "./Toast";
 
 interface UploadDropzoneProps {
   applianceId?: string;
@@ -12,6 +13,7 @@ interface UploadDropzoneProps {
 
 export function UploadDropzone({ applianceId, onUploadSuccess, className }: UploadDropzoneProps) {
   const navigate = useNavigate();
+  const { showToast } = useToast();
   const [dragActive, setDragActive] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [kindHint, setKindHint] = useState<DocumentKind>("invoice");
@@ -34,14 +36,15 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
 
   const validateFile = (selectedFile: File): boolean => {
     setError(null);
+    setSuccess(false);
     const validTypes = ["image/jpeg", "image/png", "application/pdf"];
     if (!validTypes.includes(selectedFile.type)) {
-      setError("Please select a JPG, PNG, or PDF file.");
+      setError("Unsupported file type. Choose a JPG, PNG, or PDF.");
       return false;
     }
-    const maxBytes = 15 * 1024 * 1024; // 15MB
+    const maxBytes = 15 * 1024 * 1024; // 15 MB
     if (selectedFile.size > maxBytes) {
-      setError("File is too large. Maximum size is 15 MB.");
+      setError("That file is too large. Upload one under 15 MB.");
       return false;
     }
     return true;
@@ -73,7 +76,7 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
 
     setIsUploading(true);
     setError(null);
-    setProgress(20);
+    setProgress(25);
 
     const formData = new FormData();
     formData.append("file", file);
@@ -83,7 +86,7 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
     }
 
     try {
-      setProgress(50);
+      setProgress(55);
       const res = await authFetch("/api/documents", {
         method: "POST",
         body: formData,
@@ -97,6 +100,7 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
 
       setProgress(100);
       setSuccess(true);
+      showToast("File uploaded", "success");
       setTimeout(() => {
         setFile(null);
         setSuccess(false);
@@ -105,9 +109,9 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
         if (data?.document?.id) {
           navigate(`/documents/${data.document.id}/review`);
         }
-      }, 800);
+      }, 600);
     } catch (err: any) {
-      setError(err?.message || "Failed to upload document");
+      setError(err?.message || "Upload failed. Please try again.");
       setProgress(0);
     } finally {
       setIsUploading(false);
@@ -115,15 +119,15 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
   };
 
   return (
-    <div className={`bg-surface border border-border rounded-xl p-6 ${className || ""}`}>
-      {/* Document Type Selector Segmented Control */}
+    <div className={`bg-surface border border-border rounded-card p-4 sm:p-6 ${className || ""}`}>
+      {/* Document Type Selector */}
       <div className="mb-4">
-        <label className="block text-xs font-semibold text-text mb-2">Document Type</label>
-        <div className="grid grid-cols-4 gap-2 bg-bg p-1 rounded-lg border border-border text-xs">
+        <span className="block text-sm font-semibold text-text mb-2">Document type</span>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-surface-sunken p-1 rounded-control border border-border">
           {(
             [
               { id: "invoice", label: "Bill / Invoice" },
-              { id: "warranty_card", label: "Warranty Card" },
+              { id: "warranty_card", label: "Warranty card" },
               { id: "manual", label: "Manual" },
               { id: "other", label: "Other" },
             ] as const
@@ -132,9 +136,9 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
               key={item.id}
               type="button"
               onClick={() => setKindHint(item.id)}
-              className={`py-1.5 px-2 rounded-md font-medium transition-colors text-center ${
+              className={`min-h-[44px] px-2 rounded-control text-xs font-semibold transition-colors duration-150 text-center ${
                 kindHint === item.id
-                  ? "bg-surface text-primary shadow-sm font-semibold"
+                  ? "bg-surface text-primary border border-border"
                   : "text-muted hover:text-text"
               }`}
             >
@@ -146,17 +150,28 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
 
       {/* Drag & Drop Area */}
       <div
+        role={!file ? "button" : undefined}
+        tabIndex={!file ? 0 : undefined}
+        aria-label={!file ? "Drop a receipt or manual here, or choose a file." : undefined}
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
         onDrop={handleDrop}
         onClick={() => !file && fileInputRef.current?.click()}
-        className={`border-2 border-dashed rounded-xl p-8 text-center transition-colors cursor-pointer flex flex-col items-center justify-center min-h-[170px] ${
+        onKeyDown={(e) => {
+          if (!file && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
+        className={`border-2 border-dashed rounded-card p-6 sm:p-8 text-center transition-colors duration-150 flex flex-col items-center justify-center min-h-[176px] ${
+          !file ? "cursor-pointer" : ""
+        } ${
           dragActive
-            ? "border-primary bg-primary/5"
+            ? "border-primary bg-surface-sunken"
             : file
-            ? "border-emerald-300 bg-emerald-50/30"
-            : "border-border hover:border-primary/50 hover:bg-bg"
+              ? "border-covered bg-covered-bg"
+              : "border-border-strong bg-bg hover:bg-surface-sunken"
         }`}
       >
         <input
@@ -169,33 +184,40 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
 
         {file ? (
           <div className="w-full max-w-sm flex flex-col items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-              <FileText className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-control bg-surface text-covered border border-border flex items-center justify-center">
+              <FileText className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
             </div>
 
-            <div className="text-center w-full">
-              <p className="font-semibold text-sm text-text truncate">{file.name}</p>
-              <p className="text-xs text-muted mt-0.5">
+            <div className="text-center w-full min-w-0">
+              <p className="font-semibold text-base text-text truncate">{file.name}</p>
+              <p className="text-xs text-muted mt-0.5 tabular-nums">
                 {(file.size / (1024 * 1024)).toFixed(2)} MB · {file.type || "Document"}
               </p>
             </div>
 
-            {isUploading && (
-              <div className="w-full bg-slate-200 dark:bg-slate-700 h-2 rounded-full overflow-hidden mt-1">
+            {(isUploading || progress > 0) && (
+              <div
+                role="progressbar"
+                aria-label="Upload progress"
+                aria-valuenow={progress}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                className="w-full bg-surface-sunken h-2 rounded-pill overflow-hidden"
+              >
                 <div
-                  className="bg-primary h-full transition-all duration-300 rounded-full"
+                  className="bg-primary h-full transition-all duration-150 rounded-pill"
                   style={{ width: `${progress}%` }}
                 />
               </div>
             )}
 
             {success ? (
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 animate-in fade-in">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Uploaded successfully!</span>
+              <div className="flex items-center gap-2 text-sm font-semibold text-covered">
+                <CheckCircle2 className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                <span>File uploaded</span>
               </div>
             ) : (
-              <div className="flex items-center gap-2 mt-2">
+              <div className="flex items-center gap-2 mt-1">
                 <button
                   type="button"
                   disabled={isUploading}
@@ -203,41 +225,45 @@ export function UploadDropzone({ applianceId, onUploadSuccess, className }: Uplo
                     e.stopPropagation();
                     handleUpload();
                   }}
-                  className="px-4 py-1.5 rounded-lg bg-primary text-primary-fg text-xs font-semibold hover:opacity-95 transition-opacity disabled:opacity-50"
+                  className="min-h-[44px] px-4 py-2 rounded-control bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold transition-colors duration-150 disabled:opacity-50"
                 >
-                  {isUploading ? "Uploading..." : "Upload File"}
+                  {isUploading ? "Uploading..." : "Upload file"}
                 </button>
                 <button
                   type="button"
                   disabled={isUploading}
+                  aria-label="Remove selected file"
                   onClick={(e) => {
                     e.stopPropagation();
                     setFile(null);
+                    setError(null);
                   }}
-                  className="p-1.5 rounded-lg border border-border text-muted hover:text-danger hover:bg-bg transition-colors"
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-control border border-border-strong bg-surface text-muted hover:text-expired transition-colors duration-150"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
             )}
           </div>
         ) : (
           <>
-            <div className="w-12 h-12 rounded-xl bg-primary/10 text-primary flex items-center justify-center mb-3">
-              <Upload className="w-6 h-6" />
+            <div className="w-11 h-11 rounded-control bg-surface border border-border text-primary flex items-center justify-center mb-3">
+              <Upload className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
             </div>
-            <p className="text-sm font-semibold text-text">
-              Drag & drop your document here, or{" "}
-              <span className="text-primary hover:underline">browse</span>
+            <p className="text-base font-semibold text-text">
+              Drop a receipt or manual here, or choose a file.
             </p>
-            <p className="text-xs text-muted mt-1">Supports JPG, PNG, and PDF up to 15 MB</p>
+            <p className="text-xs text-muted mt-1">JPG, PNG, or PDF under 15 MB</p>
           </>
         )}
       </div>
 
       {error && (
-        <div className="mt-3 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-          <ShieldAlert className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="mt-3 p-3 rounded-control bg-expired-bg border border-expired text-expired text-sm font-semibold flex items-center gap-2"
+        >
+          <AlertCircle className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>{error}</span>
         </div>
       )}

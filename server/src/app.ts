@@ -62,7 +62,8 @@ export function createApp(customRoutes?: (app: Express) => void): Express {
               connectSrc: ["'self'", ...clerkOrigins, "https://*.clerk.accounts.dev", "https://clerk-telemetry.com"],
               frameSrc: ["'self'", ...clerkOrigins, "https://*.clerk.accounts.dev", "https://challenges.cloudflare.com"],
               imgSrc: ["'self'", "data:", "blob:", "https://img.clerk.com"],
-              styleSrc: ["'self'", "'unsafe-inline'"],
+              styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
+              fontSrc: ["'self'", "https://fonts.gstatic.com"],
               workerSrc: ["'self'", "blob:"],
             },
           }

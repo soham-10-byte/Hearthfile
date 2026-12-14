@@ -125,7 +125,7 @@ export async function findOrCreateUserByClerkId(params: {
   user = await UserModel.create({
     clerkId,
     email: normalizedEmail,
-    name: name.trim() || normalizedEmail.split("@")[0] || "HomeVault User",
+    name: name.trim() || normalizedEmail.split("@")[0] || "Hearthfile User",
   });
 
   return user;

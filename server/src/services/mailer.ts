@@ -26,6 +26,25 @@ export interface SentEmailRecord {
   sentAt: Date;
 }
 
+function formatEmailDate(dateInput: string): string {
+  const trimmed = dateInput.trim();
+  const ymdMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  const parsed = ymdMatch
+    ? new Date(Date.UTC(Number(ymdMatch[1]), Number(ymdMatch[2]) - 1, Number(ymdMatch[3])))
+    : new Date(trimmed);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return dateInput;
+  }
+
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(parsed);
+}
+
 export class MailerService {
   private transporter: Transporter | null = null;
   private sentMailsForTesting: SentEmailRecord[] = [];
@@ -87,63 +106,64 @@ export class MailerService {
   }): Promise<{ success: boolean; messageId?: string }> {
     const { to, userName, applianceName, brand, model, warrantyEndDate, daysRemaining, tip } = params;
 
+    const formattedEndDate = formatEmailDate(warrantyEndDate);
+    const applianceLabel = `${brand ? `${brand} ` : ""}${applianceName}`;
     const urgency =
       daysRemaining <= 1
-        ? "expires tomorrow"
-        : daysRemaining <= 7
-        ? `expires in ${daysRemaining} days`
-        : `expires in ${daysRemaining} days`;
+        ? "ends tomorrow"
+        : `ends in ${daysRemaining} days`;
 
-    const subject = `[Action Required] Warranty for ${brand ? `${brand} ` : ""}${applianceName} ${urgency}`;
+    const subject = `Hearthfile Warranty Alert: ${applianceLabel} ${urgency}`;
 
     const text = `Hi ${userName || "there"},
 
-This is a reminder from HomeVault that the warranty for your ${brand ? `${brand} ` : ""}${applianceName}${model ? ` (${model})` : ""} is ending on ${warrantyEndDate} (${urgency}).
+The warranty for your ${applianceLabel}${model ? ` (${model})` : ""} ${urgency} (${formattedEndDate}).
 
-${tip ? `Proactive Tip:\n${tip}\n\n` : ""}If your appliance is experiencing any issues or needs a checkup, we recommend scheduling an inspection before your warranty coverage lapses.
+${tip ? `Maintenance tip:\n${tip}\n\n` : ""}If the appliance is having any issues, schedule a service visit before coverage ends.
 
-You can view your appliance documents and generate a manufacturer service request draft directly in HomeVault:
+Open Hearthfile to view your documents or draft a service request:
 ${env.CLIENT_ORIGIN}/appliances
 
-Best regards,
-The HomeVault Team`;
+The Hearthfile Team`;
 
     const html = `
 <!DOCTYPE html>
 <html>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 24px;">
-  <div style="background: #2563eb; padding: 20px 24px; border-radius: 8px 8px 0 0; color: white;">
-    <h2 style="margin: 0; font-size: 20px;">HomeVault Warranty Alert</h2>
-  </div>
-  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-top: none; padding: 24px; border-radius: 0 0 8px 8px;">
-    <p style="font-size: 15px; margin-top: 0;">Hi <strong>${userName || "there"}</strong>,</p>
-    <p style="font-size: 14px; line-height: 1.6;">
-      The manufacturer warranty for your <strong>${brand ? `${brand} ` : ""}${applianceName}</strong>${model ? ` (${model})` : ""} ${urgency} on <strong>${warrantyEndDate}</strong>.
-    </p>
-
-    ${
-      tip
-        ? `<div style="background: #eff6ff; border-left: 4px solid #2563eb; padding: 12px 16px; margin: 20px 0; border-radius: 4px;">
-            <p style="margin: 0; font-size: 13px; font-weight: 600; color: #1d4ed8;">Maintenance Tip</p>
-            <p style="margin: 4px 0 0; font-size: 13px; color: #1e293b;">${tip}</p>
-          </div>`
-        : ""
-    }
-
-    <p style="font-size: 14px; line-height: 1.6; color: #475569;">
-      If you are noticing any unusual noises, performance drops, or error codes, schedule a service visit before your coverage expires to save on out-of-warranty repair costs.
-    </p>
-
-    <div style="margin: 28px 0;">
-      <a href="${env.CLIENT_ORIGIN}/appliances" style="background: #2563eb; color: white; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: 600; display: inline-block;">
-        View Appliance & Draft Request
-      </a>
+<body style="margin: 0; padding: 24px; background-color: #F3F6F4; font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #15241F;">
+  <div style="max-width: 600px; margin: 0 auto;">
+    <div style="background: #14483F; padding: 20px 24px; border-radius: 10px 10px 0 0; color: #FFFFFF;">
+      <h2 style="margin: 0; font-size: 20px; font-weight: 700;">Hearthfile Warranty Alert</h2>
     </div>
+    <div style="background: #FFFFFF; border: 1px solid #D3DDD8; border-top: none; padding: 24px; border-radius: 0 0 10px 10px;">
+      <p style="font-size: 16px; margin-top: 0; color: #15241F;">Hi <strong>${userName || "there"}</strong>,</p>
+      <p style="font-size: 15px; line-height: 1.5; color: #15241F;">
+        The warranty for your <strong>${applianceLabel}</strong>${model ? ` (${model})` : ""} ${urgency} (<span style="font-variant-numeric: tabular-nums;">${formattedEndDate}</span>).
+      </p>
 
-    <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;" />
-    <p style="font-size: 12px; color: #94a3b8; margin: 0;">
-      You received this email because you registered your appliances on HomeVault. You can manage or mute alerts in appliance settings.
-    </p>
+      ${
+        tip
+          ? `<div style="background: #F3F6F4; border-left: 4px solid #14483F; padding: 12px 16px; margin: 20px 0; border-radius: 6px;">
+              <p style="margin: 0; font-size: 14px; font-weight: 600; color: #14483F;">Maintenance tip</p>
+              <p style="margin: 4px 0 0; font-size: 14px; line-height: 1.5; color: #15241F;">${tip}</p>
+            </div>`
+          : ""
+      }
+
+      <p style="font-size: 14px; line-height: 1.5; color: #53655F;">
+        If you notice unusual noises, performance drops, or error codes, schedule a service check before your warranty coverage ends.
+      </p>
+
+      <div style="margin: 24px 0;">
+        <a href="${env.CLIENT_ORIGIN}/appliances" style="background: #14483F; color: #FFFFFF; padding: 12px 20px; border-radius: 6px; text-decoration: none; font-size: 15px; font-weight: 600; display: inline-block;">
+          View appliance &amp; draft request
+        </a>
+      </div>
+
+      <hr style="border: none; border-top: 1px solid #D3DDD8; margin: 24px 0;" />
+      <p style="font-size: 13px; line-height: 1.4; color: #53655F; margin: 0;">
+        You received this email because you track your appliances on Hearthfile. You can change or mute alerts in appliance settings.
+      </p>
+    </div>
   </div>
 </body>
 </html>

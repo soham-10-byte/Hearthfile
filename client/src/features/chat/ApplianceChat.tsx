@@ -1,20 +1,38 @@
 import { useState, useRef, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Send,
   Square,
   AlertTriangle,
   RotateCcw,
-  Sparkles,
   FileQuestion,
   User,
-  Bot,
   Wrench,
+  MessageSquareText,
+  BookOpen,
+  ShieldAlert,
+  ExternalLink,
 } from "lucide-react";
-import { CitationItem, ToolStatusEvent, MessageDTO, ConversationDTO } from "@homevault/shared";
+import {
+  ApplianceDTO,
+  CitationItem,
+  ToolStatusEvent,
+  MessageDTO,
+  ConversationDTO,
+  DocumentKind,
+} from "@homevault/shared";
 import { apiFetch, authFetch } from "../../lib/api";
+import { useAppShell } from "../../lib/appShell";
 import { CitationChip } from "../../components/CitationChip";
 import { AiDisclaimer } from "../../components/AiDisclaimer";
+
+interface DocumentSummary {
+  id: string;
+  kind: DocumentKind;
+  originalName: string;
+  status: string;
+}
 
 interface ApplianceChatProps {
   applianceId: string;
@@ -22,8 +40,33 @@ interface ApplianceChatProps {
   hasIndexedManual: boolean;
 }
 
-export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: ApplianceChatProps) {
+const SAFETY_RISK_REGEX =
+  /\b(gas|leak|leaking|spark|sparking|sparks|smoke|smoking|burn|burning|burnt|fire|electrical|shock|short\s+circuit|flame|smell)\b/i;
+
+function hasSafetyRisk(text: string): boolean {
+  return SAFETY_RISK_REGEX.test(text);
+}
+
+function isAbstentionMessage(content: string, flaggedAbstained?: boolean): boolean {
+  if (flaggedAbstained) return true;
+  return /couldn['’]?t find|could not find|not found in (?:your |the )?manual/i.test(content);
+}
+
+function stripLeadingAbstentionSentence(content: string): string {
+  return content
+    .replace(/^I couldn['’]?t find that in (?:your manuals|the uploaded manual[^.]*)\.\s*/i, "")
+    .trim();
+}
+
+export function ApplianceChat({
+  applianceId,
+  applianceName,
+  hasIndexedManual,
+}: ApplianceChatProps) {
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const { openAssistant } = useAppShell();
+
   const [inputMessage, setInputMessage] = useState("");
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -31,11 +74,39 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
   const [streamedCitations, setStreamedCitations] = useState<CitationItem[]>([]);
   const [isAbstained, setIsAbstained] = useState(false);
   const [activeToolStatus, setActiveToolStatus] = useState<ToolStatusEvent | null>(null);
+  const [streamError, setStreamError] = useState<string | null>(null);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  // 1. Fetch conversations for this appliance
+  // Reset active conversation when switching appliances
+  useEffect(() => {
+    setActiveConversationId(null);
+    setStreamedText("");
+    setStreamedCitations([]);
+    setIsAbstained(false);
+    setActiveToolStatus(null);
+    setStreamError(null);
+  }, [applianceId]);
+
+  // Fetch all appliances for the context switcher
+  const { data: appliancesData } = useQuery<{ items: ApplianceDTO[] }>({
+    queryKey: ["appliances", "", "", "", "soonest_expiry"],
+    queryFn: () => apiFetch("/api/appliances?sort=soonest_expiry"),
+  });
+
+  const appliances = appliancesData?.items || [];
+
+  // Fetch documents for the current appliance to show active manual filename(s)
+  const { data: docsData } = useQuery<{ documents: DocumentSummary[] }>({
+    queryKey: ["documents", applianceId],
+    queryFn: () => apiFetch(`/api/documents?applianceId=${applianceId}`),
+    enabled: !!applianceId,
+  });
+
+  const activeManuals = (docsData?.documents || []).filter((d) => d.kind === "manual");
+
+  // Fetch conversations for this appliance
   const { data: convData } = useQuery<{ conversations: ConversationDTO[] }>({
     queryKey: ["conversations", applianceId],
     queryFn: () => apiFetch(`/api/chat/conversations?applianceId=${applianceId}`),
@@ -44,14 +115,13 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
 
   const conversations = convData?.conversations || [];
 
-  // Set active conversation to most recent if available and none selected
   useEffect(() => {
     if (!activeConversationId && conversations.length > 0) {
       setActiveConversationId(conversations[0].id);
     }
   }, [conversations, activeConversationId]);
 
-  // 2. Fetch messages for active conversation
+  // Fetch messages for active conversation
   const { data: msgData, refetch: refetchMessages } = useQuery<{ messages: MessageDTO[] }>({
     queryKey: ["messages", activeConversationId],
     queryFn: () => apiFetch(`/api/chat/conversations/${activeConversationId}/messages`),
@@ -60,12 +130,15 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
 
   const messages = msgData?.messages || [];
 
-  // Auto scroll to bottom
+  const showSafetyNotice =
+    hasSafetyRisk(streamedText) ||
+    hasSafetyRisk(inputMessage) ||
+    messages.some((m) => hasSafetyRisk(m.content));
+
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, streamedText]);
+  }, [messages, streamedText, streamError]);
 
-  // Stop active stream
   const handleStop = () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
@@ -73,7 +146,16 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
     }
   };
 
-  // Send message via SSE stream
+  const handleContextChange = (nextId: string) => {
+    if (nextId === "") {
+      openAssistant();
+      return;
+    }
+    if (nextId !== applianceId) {
+      navigate(`/appliances/${nextId}/chat`);
+    }
+  };
+
   const handleSend = async (messageToSend?: string) => {
     const text = (messageToSend || inputMessage).trim();
     if (!text || isStreaming) return;
@@ -84,9 +166,13 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
     setStreamedCitations([]);
     setIsAbstained(false);
     setActiveToolStatus(null);
+    setStreamError(null);
 
     const abortController = new AbortController();
     abortControllerRef.current = abortController;
+    let currentConversationId = activeConversationId;
+    let sawDone = false;
+    let hadStreamError = false;
 
     try {
       const response = await authFetch("/api/chat/stream", {
@@ -104,7 +190,7 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || `HTTP ${response.status}`);
+        throw new Error(errorData.error?.message || errorData.error || `HTTP ${response.status}`);
       }
 
       if (!response.body) {
@@ -141,9 +227,12 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
             try {
               const data = JSON.parse(dataStr);
               if (eventType === "conversation") {
-                if (data.conversationId && data.conversationId !== activeConversationId) {
-                  setActiveConversationId(data.conversationId);
-                  queryClient.invalidateQueries({ queryKey: ["conversations", applianceId] });
+                if (data.conversationId) {
+                  currentConversationId = data.conversationId;
+                  if (data.conversationId !== activeConversationId) {
+                    setActiveConversationId(data.conversationId);
+                    queryClient.invalidateQueries({ queryKey: ["conversations", applianceId] });
+                  }
                 }
               } else if (eventType === "tool_status") {
                 if (data.state === "done") {
@@ -163,11 +252,27 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
                 setIsAbstained(true);
                 setActiveToolStatus(null);
                 setStreamedText(data.token || "");
-              } else if (eventType === "done") {
+              } else if (eventType === "error") {
+                hadStreamError = true;
                 setActiveToolStatus(null);
-                setIsStreaming(false);
-                refetchMessages();
+                setStreamError(data.error || "Could not complete answer. Please try again.");
+              } else if (eventType === "done") {
+                sawDone = true;
+                setActiveToolStatus(null);
+                if (currentConversationId) {
+                  await queryClient.fetchQuery({
+                    queryKey: ["messages", currentConversationId],
+                    queryFn: () =>
+                      apiFetch(`/api/chat/conversations/${currentConversationId}/messages`),
+                  });
+                } else {
+                  await refetchMessages();
+                }
                 queryClient.invalidateQueries({ queryKey: ["conversations", applianceId] });
+                setStreamedText("");
+                setStreamedCitations([]);
+                setIsAbstained(false);
+                setIsStreaming(false);
               }
             } catch {
               // Ignore non-json lines
@@ -175,9 +280,25 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
           }
         }
       }
-    } catch (err: any) {
-      if (err.name !== "AbortError") {
-        setStreamedText((prev) => prev + `\n[Error: ${err.message || "Failed to receive answer"}]`);
+
+      if (!sawDone && !hadStreamError && !abortController.signal.aborted && currentConversationId) {
+        await queryClient.fetchQuery({
+          queryKey: ["messages", currentConversationId],
+          queryFn: () => apiFetch(`/api/chat/conversations/${currentConversationId}/messages`),
+        });
+        queryClient.invalidateQueries({ queryKey: ["conversations", applianceId] });
+        setStreamedText("");
+        setStreamedCitations([]);
+        setIsAbstained(false);
+      }
+    } catch (err: unknown) {
+      const errorObj = err as { name?: string; message?: string };
+      if (errorObj?.name !== "AbortError") {
+        setStreamError(
+          errorObj?.message
+            ? `Could not receive an answer: ${errorObj.message}`
+            : "Could not receive an answer. Please try again."
+        );
       }
     } finally {
       setIsStreaming(false);
@@ -193,7 +314,6 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
     "What are the maintenance steps before vacation?",
   ];
 
-  // Helper to render text with inline citation chips
   const renderMessageContent = (content: string, citations: CitationItem[] = []) => {
     const parts = content.split(/(\[\d+\])/g);
     return (
@@ -206,7 +326,11 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
             if (cit) {
               return <CitationChip key={i} citation={cit} />;
             }
-            return <span key={i} className="text-muted text-xs">[{index}]</span>;
+            return (
+              <span key={i} className="text-muted text-xs tabular-nums">
+                [{index}]
+              </span>
+            );
           }
           return part;
         })}
@@ -214,65 +338,195 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
     );
   };
 
-  return (
-    <div className="flex flex-col h-[600px] max-w-3xl mx-auto bg-surface rounded-xl border border-border overflow-hidden shadow-sm">
-      {/* Header */}
-      <div className="px-5 py-3.5 border-b border-border bg-bg/50 flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-            <Sparkles className="w-4 h-4" />
+  const renderSourcesList = (citations: CitationItem[] = []) => {
+    if (!citations || citations.length === 0) return null;
+    return (
+      <div className="mt-2.5 pt-2 border-t border-border flex flex-wrap items-center gap-2">
+        <span className="text-xs font-semibold text-muted">Sources:</span>
+        {citations.map((cit) => {
+          const canOpen = Boolean(cit.documentId && cit.documentId !== "doc");
+          const href = canOpen
+            ? `/api/documents/${cit.documentId}/file${cit.page ? `#page=${cit.page}` : ""}`
+            : null;
+          return (
+            <span key={`${cit.chunkId}-${cit.index}`} className="inline-flex items-center gap-1">
+              <CitationChip citation={cit} />
+              {href ? (
+                <a
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs font-semibold text-primary hover:underline inline-flex items-center gap-1 tabular-nums"
+                >
+                  <span>
+                    {cit.section || "Manual"} (p. {cit.page})
+                  </span>
+                  <ExternalLink className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                </a>
+              ) : (
+                <span className="text-xs text-muted tabular-nums">
+                  {cit.section || "Manual"} (p. {cit.page})
+                </span>
+              )}
+            </span>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderAssistantBubbleBody = (
+    content: string,
+    citations: CitationItem[] = [],
+    abstainedFlag?: boolean
+  ) => {
+    const abstained = isAbstentionMessage(content, abstainedFlag);
+    const extraAdvice = abstained ? stripLeadingAbstentionSentence(content) : content;
+
+    return (
+      <>
+        {abstained && (
+          <div className="mb-2 space-y-1">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-expiring">
+              <AlertTriangle className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>I couldn&apos;t find that in your manuals.</span>
+            </div>
+            <p className="text-xs font-semibold text-muted">
+              General advice (not from your manuals)
+            </p>
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-text">Appliance Assistant</h3>
-            <p className="text-[11px] text-muted">
-              Grounded in {applianceName}&apos;s manual
+        )}
+        {extraAdvice ? renderMessageContent(extraAdvice, citations) : null}
+        {renderSourcesList(citations)}
+      </>
+    );
+  };
+
+  return (
+    <div className="flex flex-col h-[640px] max-w-chat mx-auto bg-surface rounded-card border border-border overflow-hidden">
+      {/* Header */}
+      <div className="px-4 sm:px-6 py-3.5 border-b border-border bg-surface-sunken flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-control bg-primary text-on-primary flex items-center justify-center shrink-0">
+            <MessageSquareText className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <h3 className="text-base font-bold text-text leading-tight">Ask Hearthfile</h3>
+            <p className="text-xs text-muted truncate">
+              Asking about {applianceName}
             </p>
           </div>
         </div>
 
-        {conversations.length > 1 && (
-          <button
-            onClick={() => {
-              setActiveConversationId(null);
-              setStreamedText("");
-            }}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-muted hover:text-text rounded-lg border border-border hover:bg-bg transition-colors"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>New Chat</span>
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={() => {
+            setActiveConversationId(null);
+            setStreamedText("");
+            setStreamedCitations([]);
+            setIsAbstained(false);
+            setStreamError(null);
+          }}
+          className="min-h-[44px] inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-text rounded-control border border-border-strong bg-surface hover:bg-surface-sunken transition-colors duration-150 shrink-0"
+        >
+          <RotateCcw className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+          <span>New chat</span>
+        </button>
       </div>
 
-      {/* Main Messages Container (aria-live="polite" per DESIGN.md Section 8) */}
-      <div aria-live="polite" className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-        {!hasIndexedManual ? (
-          <div className="text-center py-12 px-4 max-w-md mx-auto">
-            <FileQuestion className="w-12 h-12 text-muted/60 mx-auto mb-3" />
-            <h4 className="text-sm font-bold text-text">No Manual Indexed Yet</h4>
-            <p className="text-xs text-muted mt-1 leading-relaxed">
-              To ask questions and troubleshoot issues with {applianceName}, please upload the user manual under the <strong>Documents & Manuals</strong> tab above.
+      {/* Context Switcher & Active Manual Bar */}
+      <div className="px-4 sm:px-6 py-3 border-b border-border bg-bg space-y-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+          <label
+            htmlFor="appliance-chat-context"
+            className="text-xs font-semibold text-muted shrink-0"
+          >
+            Asking about:
+          </label>
+          <select
+            id="appliance-chat-context"
+            aria-label="Switch appliance or Ask Hearthfile context"
+            value={applianceId}
+            onChange={(e) => handleContextChange(e.target.value)}
+            className="flex-1 min-w-0 min-h-[44px] px-3 py-2 text-sm bg-surface border border-border-strong rounded-control text-text"
+          >
+            <option value="">All appliances (Open Ask Hearthfile)</option>
+            {appliances.length === 0 ? (
+              <option value={applianceId}>{applianceName}</option>
+            ) : (
+              appliances.map((app) => (
+                <option key={app.id} value={app.id}>
+                  {app.name} {app.brand ? `(${app.brand})` : ""}
+                </option>
+              ))
+            )}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-muted">
+          <BookOpen className="w-5 h-5 text-primary shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          {activeManuals.length > 0 ? (
+            <span className="truncate">
+              Manual:{" "}
+              <strong className="font-semibold text-text">
+                {activeManuals.map((m) => m.originalName).join(", ")}
+              </strong>
+            </span>
+          ) : (
+            <span>No manual uploaded for {applianceName} yet.</span>
+          )}
+        </div>
+      </div>
+
+      {/* Gas / Electrical / Fire Safety Notice */}
+      {showSafetyNotice && (
+        <div
+          role="note"
+          className="mx-4 sm:mx-6 mt-3 p-3 rounded-control bg-expiring-bg border border-border-strong text-expiring text-xs flex items-start gap-2.5"
+        >
+          <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
+          <p className="font-semibold leading-relaxed">
+            Safety notice: Stop using the appliance and contact a qualified technician.
+          </p>
+        </div>
+      )}
+
+      {/* Main Messages Container */}
+      <div aria-live="polite" className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        {!hasIndexedManual && messages.length === 0 && !streamedText && !isStreaming && !streamError ? (
+          <div className="text-center py-10 px-4 max-w-md mx-auto">
+            <FileQuestion className="w-5 h-5 text-muted mx-auto mb-3" strokeWidth={1.75} aria-hidden="true" />
+            <h4 className="text-base font-bold text-text">No manual indexed yet</h4>
+            <p className="text-sm text-muted mt-1 leading-relaxed">
+              Upload the user manual for {applianceName} under <strong>Documents &amp; Manuals</strong> to search it and ask troubleshooting questions.
             </p>
           </div>
-        ) : messages.length === 0 && !streamedText && !isStreaming ? (
-          <div className="text-center py-10 px-4 max-w-md mx-auto">
-            <Bot className="w-10 h-10 text-primary/70 mx-auto mb-2" />
-            <h4 className="text-sm font-bold text-text">How can I help you today?</h4>
-            <p className="text-xs text-muted mt-1 mb-6">
-              Ask troubleshooting, error code, maintenance, or feature questions.
-            </p>
+        ) : messages.length === 0 && !streamedText && !isStreaming && !streamError ? (
+          <div className="py-6 max-w-md mx-auto space-y-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-control bg-surface-sunken text-primary flex items-center justify-center shrink-0">
+                <BookOpen className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+              </div>
+              <div>
+                <h4 className="text-base font-bold text-text">Ask about {applianceName}</h4>
+                <p className="text-sm text-muted mt-1">
+                  Ask troubleshooting, error code, maintenance, or warranty questions.
+                </p>
+              </div>
+            </div>
 
             <div className="flex flex-col gap-2">
-              <span className="text-[11px] font-semibold text-muted uppercase tracking-wider text-left block">
-                Suggested questions:
+              <span className="text-xs font-semibold text-muted uppercase tracking-wider text-left block">
+                Suggested questions
               </span>
               {suggestedPrompts.map((prompt, idx) => (
                 <button
                   key={idx}
+                  type="button"
                   onClick={() => handleSend(prompt)}
-                  className="text-left text-xs p-2.5 rounded-lg border border-border bg-bg hover:border-primary/40 hover:text-primary transition-colors font-medium text-slate-700 dark:text-slate-300"
+                  className="min-h-[44px] text-left text-sm px-3.5 py-2.5 rounded-control border border-border-strong bg-surface hover:bg-surface-sunken transition-colors duration-150 font-semibold text-text"
                 >
-                  &quot;{prompt}&quot;
+                  {prompt}
                 </button>
               ))}
             </div>
@@ -286,37 +540,30 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
             className={`flex gap-3 ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             {msg.role !== "user" && (
-              <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                <Bot className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-control bg-surface-sunken text-primary flex items-center justify-center shrink-0 mt-0.5">
+                <BookOpen className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </div>
             )}
 
             <div
-              className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+              className={`max-w-[85%] sm:max-w-[75%] rounded-card px-4 py-3 text-sm leading-relaxed ${
                 msg.role === "user"
-                  ? "bg-primary text-white rounded-tr-sm"
-                  : msg.abstained
-                  ? "bg-amber-500/10 border border-amber-500/30 text-slate-800 dark:text-slate-200 rounded-tl-sm"
-                  : "bg-bg border border-border text-text rounded-tl-sm"
+                  ? "bg-primary text-on-primary"
+                  : isAbstentionMessage(msg.content, msg.abstained)
+                  ? "bg-expiring-bg border border-border text-text"
+                  : "bg-bg border border-border text-text"
               }`}
             >
-              {msg.abstained && (
-                <div className="flex items-center gap-1.5 text-amber-600 font-semibold mb-1">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>Not Found in Manual</span>
-                </div>
-              )}
-
               {msg.role === "user" ? (
                 <p className="whitespace-pre-line">{msg.content}</p>
               ) : (
-                renderMessageContent(msg.content, msg.citations)
+                renderAssistantBubbleBody(msg.content, msg.citations, msg.abstained)
               )}
             </div>
 
             {msg.role === "user" && (
-              <div className="w-7 h-7 rounded-lg bg-slate-200 dark:bg-slate-700 text-muted flex items-center justify-center shrink-0 mt-0.5">
-                <User className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-control bg-surface-sunken text-muted flex items-center justify-center shrink-0 mt-0.5">
+                <User className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </div>
             )}
           </div>
@@ -326,35 +573,46 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
         {isStreaming && (
           <div className="flex flex-col gap-2">
             {activeToolStatus && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 text-primary text-xs w-fit animate-pulse ml-10">
-                <Wrench className="w-3.5 h-3.5 animate-spin" />
-                <span className="font-medium">{activeToolStatus.label || `Running ${activeToolStatus.tool}...`}</span>
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-pill bg-surface-sunken border border-border text-primary text-xs w-fit ml-11">
+                <Wrench className="w-5 h-5 animate-spin shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span className="font-semibold">
+                  {activeToolStatus.label || `Running ${activeToolStatus.tool}...`}
+                </span>
               </div>
             )}
 
             <div className="flex gap-3 justify-start">
-              <div className="w-7 h-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 mt-0.5">
-                <Bot className="w-4 h-4" />
+              <div className="w-8 h-8 rounded-control bg-surface-sunken text-primary flex items-center justify-center shrink-0 mt-0.5">
+                <BookOpen className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               </div>
 
               <div
-                className={`max-w-[85%] sm:max-w-[75%] rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+                className={`max-w-[85%] sm:max-w-[75%] rounded-card px-4 py-3 text-sm leading-relaxed ${
                   isAbstained
-                    ? "bg-amber-500/10 border border-amber-500/30 text-slate-800 dark:text-slate-200 rounded-tl-sm"
-                    : "bg-bg border border-border text-text rounded-tl-sm"
+                    ? "bg-expiring-bg border border-border text-text"
+                    : "bg-bg border border-border text-text"
                 }`}
               >
-                {isAbstained && (
-                  <div className="flex items-center gap-1.5 text-amber-600 font-semibold mb-1">
-                    <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Not Found in Manual</span>
-                  </div>
+                {renderAssistantBubbleBody(streamedText, streamedCitations, isAbstained)}
+                {!streamedText && !activeToolStatus && (
+                  <span className="inline-flex gap-1.5 py-1" aria-label="Thinking">
+                    <span className="w-2 h-2 rounded-pill bg-primary animate-bounce" />
+                    <span className="w-2 h-2 rounded-pill bg-primary animate-bounce [animation-delay:0.15s]" />
+                    <span className="w-2 h-2 rounded-pill bg-primary animate-bounce [animation-delay:0.3s]" />
+                  </span>
                 )}
-
-                {renderMessageContent(streamedText, streamedCitations)}
-                <span className="inline-block w-1.5 h-3.5 bg-primary ml-1 animate-pulse align-middle" />
               </div>
             </div>
+          </div>
+        )}
+
+        {streamError && (
+          <div
+            role="alert"
+            className="p-3 rounded-control bg-expired-bg border border-border text-expired text-xs flex items-start gap-2"
+          >
+            <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
+            <span className="font-semibold leading-relaxed">{streamError}</span>
           </div>
         )}
 
@@ -384,31 +642,31 @@ export function ApplianceChat({ applianceId, applianceName, hasIndexedManual }: 
               }
             }}
             disabled={isStreaming}
-            aria-label="Ask a question about this appliance"
+            aria-label={`Ask Hearthfile about ${applianceName}`}
             placeholder={
               hasIndexedManual
-                ? "Ask troubleshooting, warranty, error codes, or draft a service request... (Shift+Enter for new line)"
-                : "Ask about warranty, service drafts, or upload manual for troubleshooting..."
+                ? "Ask troubleshooting, warranty, error codes, or draft a service request..."
+                : "Ask about warranty, service drafts, or upload a manual for troubleshooting..."
             }
-            className="flex-1 px-3.5 py-2.5 rounded-lg bg-bg border border-border text-xs text-text placeholder:text-muted/60 focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-50 resize-none min-h-[40px] max-h-28"
+            className="flex-1 min-w-0 min-h-[44px] max-h-28 px-3.5 py-2.5 rounded-control bg-bg border border-border-strong text-base text-text placeholder:text-muted disabled:opacity-50 resize-none"
           />
 
           {isStreaming ? (
             <button
               type="button"
               onClick={handleStop}
-              className="px-3.5 py-2.5 rounded-lg bg-danger/10 text-danger border border-danger/30 hover:bg-danger/20 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="min-h-[44px] px-3.5 py-2 rounded-control bg-expired text-on-primary text-sm font-semibold inline-flex items-center gap-1.5 transition-colors duration-150 shrink-0"
             >
-              <Square className="w-3.5 h-3.5 fill-current" />
+              <Square className="w-5 h-5 fill-current" strokeWidth={1.75} aria-hidden="true" />
               <span>Stop</span>
             </button>
           ) : (
             <button
               type="submit"
               disabled={!inputMessage.trim()}
-              className="px-4 py-2.5 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary/90 transition-colors disabled:opacity-50 shrink-0 flex items-center gap-1.5"
+              className="min-h-[44px] px-4 py-2 rounded-control bg-primary hover:bg-primary-hover text-on-primary text-sm font-semibold transition-colors duration-150 disabled:opacity-50 shrink-0 inline-flex items-center gap-1.5"
             >
-              <Send className="w-3.5 h-3.5" />
+              <Send className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               <span>Send</span>
             </button>
           )}

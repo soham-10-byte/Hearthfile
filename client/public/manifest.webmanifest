@@ -1,0 +1,31 @@
+{
+  "name": "Hearthfile",
+  "short_name": "Hearthfile",
+  "description": "Hearthfile keeps your receipts, warranties, manuals and bills together, reminds you before cover ends, and helps you write to the manufacturer.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#14483F",
+  "background_color": "#F3F6F4",
+  "icons": [
+    {
+      "src": "/icons/icon-32.png",
+      "sizes": "32x32",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

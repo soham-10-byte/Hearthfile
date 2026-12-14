@@ -16,7 +16,7 @@ export interface ToolStatusEvent {
 }
 
 export const SendChatMessageSchema = z.object({
-  applianceId: z.string().min(1, "applianceId is required"),
+  applianceId: z.string().min(1).optional(),
   message: z.string().min(1, "Message cannot be empty").max(2000, "Message too long"),
   conversationId: z.string().optional(),
 });
@@ -35,7 +35,7 @@ export interface MessageDTO {
 
 export interface ConversationDTO {
   id: string;
-  applianceId: string;
+  applianceId?: string | null;
   title: string;
   createdAt: string;
   updatedAt: string;

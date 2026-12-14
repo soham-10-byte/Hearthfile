@@ -7,8 +7,8 @@ interface ProcessingStatusProps {
 export function ProcessingStatus({ status }: ProcessingStatusProps) {
   const stages = [
     { key: "queued", label: "Queued" },
-    { key: "processing", label: "Reading & Extracting" },
-    { key: "needs_review", label: "Ready for Review" },
+    { key: "processing", label: "Reading and extracting" },
+    { key: "needs_review", label: "Ready for review" },
   ];
 
   const getStageIndex = (s: string) => {
@@ -21,18 +21,18 @@ export function ProcessingStatus({ status }: ProcessingStatusProps) {
   const currentIndex = getStageIndex(status);
 
   return (
-    <div className="bg-surface rounded-xl border border-border p-6 text-center max-w-md mx-auto shadow-sm">
-      <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4 animate-spin">
-        <Loader2 className="w-6 h-6" />
+    <div className="bg-surface rounded-card border border-border p-4 sm:p-6 text-center max-w-md mx-auto">
+      <div className="w-12 h-12 rounded-pill bg-surface-sunken text-primary flex items-center justify-center mx-auto mb-4">
+        <Loader2 className="w-5 h-5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
       </div>
 
-      <h3 className="text-base font-bold text-text mb-1">Analyzing your document</h3>
-      <p className="text-xs text-muted mb-6">
-        AI is extracting purchase and warranty details. This typically takes 5–10 seconds.
+      <h3 className="text-lg font-bold text-text mb-1">Reading your document</h3>
+      <p className="text-sm text-muted mb-6">
+        Pulling out purchase and warranty details. This usually takes 5 to 10 seconds.
       </p>
 
       {/* Stepper */}
-      <div className="flex items-center justify-between text-xs">
+      <div className="flex items-start justify-between gap-2 text-xs">
         {stages.map((stage, idx) => {
           const isDone = idx < currentIndex;
           const isCurrent = idx === currentIndex;
@@ -40,19 +40,25 @@ export function ProcessingStatus({ status }: ProcessingStatusProps) {
           return (
             <div key={stage.key} className="flex flex-col items-center flex-1">
               <div
-                className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold mb-1 transition-colors ${
+                className={`w-8 h-8 rounded-pill flex items-center justify-center text-xs font-semibold mb-1.5 transition-colors duration-150 tabular-nums ${
                   isDone
-                    ? "bg-emerald-600 text-white"
+                    ? "bg-covered text-on-primary"
                     : isCurrent
-                    ? "bg-primary text-white ring-4 ring-primary/20"
-                    : "bg-slate-100 text-slate-400 dark:bg-slate-800"
+                      ? "bg-primary text-on-primary"
+                      : "bg-surface-sunken text-muted border border-border"
                 }`}
               >
-                {isDone ? <CheckCircle2 className="w-4 h-4" /> : isCurrent ? <Clock className="w-4 h-4 animate-spin" /> : idx + 1}
+                {isDone ? (
+                  <CheckCircle2 className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                ) : isCurrent ? (
+                  <Clock className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  idx + 1
+                )}
               </div>
               <span
-                className={`text-[11px] font-medium text-center ${
-                  isCurrent ? "text-primary font-bold" : "text-muted"
+                className={`text-xs font-semibold text-center ${
+                  isCurrent ? "text-primary" : "text-muted"
                 }`}
               >
                 {stage.label}

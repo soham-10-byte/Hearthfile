@@ -45,6 +45,8 @@ export const searchManualTool: Tool<SearchManualArgs> = {
       message: `Found ${chunks.length} manual excerpt(s).`,
       results: chunks.map((c, idx) => ({
         sourceIndex: idx + 1,
+        chunkId: c.id,
+        documentId: c.documentId,
         page: c.page,
         section: c.section,
         text: c.text,

@@ -49,7 +49,7 @@ const EnvSchema = z.object({
   SMTP_PORT: z.coerce.number().default(587),
   SMTP_USER: z.string().optional().default(""),
   SMTP_PASS: z.string().optional().default(""),
-  MAIL_FROM: z.string().default("HomeVault <no-reply@example.com>"),
+  MAIL_FROM: z.string().default("Hearthfile <no-reply@example.com>"),
   REMINDER_CRON: z.string().default("0 9 * * *"),
   APP_TIMEZONE: z.string().default("Asia/Kolkata"),
   INTERNAL_CRON_SECRET: z.string().optional().default(""),

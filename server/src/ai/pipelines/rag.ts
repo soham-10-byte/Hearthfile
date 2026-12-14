@@ -105,8 +105,8 @@ export async function* executeRagStream(params: RagPipelineParams): AsyncIterabl
 
     const abstainMsg =
       chunks.length === 0
-        ? "I could not find an indexed manual for this appliance. Please upload the user manual under Documents to ask troubleshooting questions."
-        : "I could not find instructions for this in the manual. Please check the physical appliance or contact the manufacturer service centre.";
+        ? "I couldn't find that in your manuals. Upload a manual for this appliance under Documents to ask troubleshooting questions."
+        : "I couldn't find that in your manuals. Check the physical appliance or contact the manufacturer service centre.";
 
     yield { type: "abstain", token: abstainMsg, abstained: true, fullText: abstainMsg, citations: [] };
     yield {

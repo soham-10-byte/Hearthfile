@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { SignIn } from "@clerk/react";
-import { Shield, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 import { useAuth, isClerkEnabled } from "./AuthContext";
 import { ApiError } from "../../lib/api";
+import { BrandLockup } from "../../components/BrandLockup";
 
 export function LoginPage() {
   const { login } = useAuth();
@@ -18,11 +19,13 @@ export function LoginPage() {
     return (
       <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-bg">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-primary-fg mb-3 shadow-sm">
-            <Shield className="w-6 h-6" />
+          <div className="mb-4">
+            <BrandLockup size={32} />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-text">Welcome to HomeVault</h1>
-          <p className="text-sm text-muted mt-1">Sign in to manage your household bills &amp; warranties</p>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-text">
+            Sign in to Hearthfile
+          </h1>
+          <p className="text-sm text-muted mt-1">Every appliance, on file.</p>
         </div>
         <SignIn
           routing="path"
@@ -46,7 +49,7 @@ export function LoginPage() {
       if (err instanceof ApiError) {
         setError(err.message);
       } else {
-        setError("Login failed. Please check your credentials.");
+        setError("Sign in failed. Check your email and password and try again.");
       }
     } finally {
       setIsSubmitting(false);
@@ -55,60 +58,76 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen flex flex-col justify-center items-center px-4 py-12 bg-bg">
-      <div className="max-w-md w-full bg-surface border border-border rounded-xl shadow-sm p-8">
+      <div className="max-w-md w-full bg-surface border border-border rounded-card p-4 sm:p-6">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-12 h-12 rounded-xl bg-primary flex items-center justify-center text-primary-fg mb-3 shadow-sm">
-            <Shield className="w-6 h-6" />
+          <div className="mb-4">
+            <BrandLockup size={32} />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-text">Welcome back</h1>
-          <p className="text-sm text-muted mt-1">Log in to manage your household bills &amp; warranties</p>
+          <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-text">
+            Sign in to Hearthfile
+          </h1>
+          <p className="text-sm text-muted mt-1">Every appliance, on file.</p>
         </div>
 
         {error && (
-          <div className="mb-5 p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center gap-2">
-            <ShieldAlert className="w-4 h-4 shrink-0" />
+          <div
+            role="alert"
+            className="mb-5 p-3 rounded-control bg-expired-bg border border-expired text-expired text-sm font-semibold flex items-center gap-2"
+          >
+            <ShieldAlert className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-text mb-1">Email address</label>
+            <label htmlFor="login-email" className="block text-sm font-semibold text-text mb-1.5">
+              Email address
+            </label>
             <input
+              id="login-email"
               type="email"
               required
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="e.g. priya@example.com"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+              className="w-full min-h-[44px] px-3 py-2 rounded-control border border-border-strong bg-surface text-text text-base placeholder:text-muted"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-text mb-1">Password</label>
+            <label htmlFor="login-password" className="block text-sm font-semibold text-text mb-1.5">
+              Password
+            </label>
             <input
+              id="login-password"
               type="password"
               required
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full px-3 py-2 rounded-lg border border-border bg-bg text-text text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary"
+              className="w-full min-h-[44px] px-3 py-2 rounded-control border border-border-strong bg-surface text-text text-base placeholder:text-muted"
             />
           </div>
 
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full mt-2 py-2.5 px-4 rounded-lg bg-primary text-primary-fg font-medium text-sm hover:opacity-95 transition-opacity disabled:opacity-50"
+            className="w-full min-h-[44px] mt-2 py-2.5 px-4 rounded-control bg-primary hover:bg-primary-hover text-on-primary font-semibold text-base transition-colors duration-150 disabled:opacity-50"
           >
-            {isSubmitting ? "Signing in..." : "Log in"}
+            {isSubmitting ? "Signing in..." : "Sign in"}
           </button>
         </form>
 
-        <div className="mt-6 text-center text-xs text-muted border-t border-border pt-4">
+        <div className="mt-6 text-center text-sm text-muted border-t border-border pt-4">
           Don&apos;t have an account?{" "}
-          <Link to="/register" className="text-primary font-semibold hover:underline">
-            Register here
+          <Link
+            to="/register"
+            className="inline-flex items-center min-h-[44px] px-1 text-primary font-semibold hover:underline"
+          >
+            Create an account
           </Link>
         </div>
       </div>

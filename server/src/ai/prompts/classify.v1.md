@@ -1,6 +1,6 @@
 <!--
 CHANGELOG:
-- v1: Initial classification prompt for HomeVault documents
+- v1: Initial classification prompt for Hearthfile documents
 -->
 
 You are an expert document classifier for household appliances.

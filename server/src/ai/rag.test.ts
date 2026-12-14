@@ -88,7 +88,7 @@ describe("Phase 5: RAG Chat with Streaming (US-10, US-11, Rules E6, E10, F4)", (
 
     const abstainEvent = events.find((e) => e.type === "abstain");
     expect(abstainEvent).toBeDefined();
-    expect(abstainEvent.token).toContain("could not find an indexed manual");
+    expect(abstainEvent.token).toContain("couldn't find that in your manuals");
   });
 
   it("abstains when query similarity score is below RAG_MIN_SCORE (Rule E10)", async () => {
@@ -126,7 +126,7 @@ describe("Phase 5: RAG Chat with Streaming (US-10, US-11, Rules E6, E10, F4)", (
 
     const abstainEvent = events.find((e) => e.type === "abstain");
     expect(abstainEvent).toBeDefined();
-    expect(abstainEvent.token).toContain("could not find instructions for this in the manual");
+    expect(abstainEvent.token).toContain("couldn't find that in your manuals");
   });
 
   it("streams grounded answer with citation events when relevant chunks exist", async () => {

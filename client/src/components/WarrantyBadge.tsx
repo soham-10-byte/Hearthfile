@@ -14,41 +14,50 @@ export function WarrantyBadge({ status, daysRemaining, className }: WarrantyBadg
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-400 dark:border-emerald-800",
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold bg-covered-bg text-covered tabular-nums",
             className
           )}
         >
-          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <CheckCircle2 className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>
-            Active {daysRemaining !== null && daysRemaining !== undefined ? `· ${daysRemaining}d left` : ""}
+            {daysRemaining !== null && daysRemaining !== undefined
+              ? `Covered · ${daysRemaining}d left`
+              : "Covered"}
           </span>
         </span>
       );
 
-    case "expiring_soon":
+    case "expiring_soon": {
+      const expiringLabel =
+        daysRemaining === 0
+          ? "Ends today"
+          : daysRemaining === 1
+            ? "Ends in 1 day"
+            : daysRemaining !== null && daysRemaining !== undefined
+              ? `Ends in ${daysRemaining} days`
+              : "Expiring soon";
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-800",
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold bg-expiring-bg text-expiring tabular-nums",
             className
           )}
         >
-          <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 animate-pulse" />
-          <span>
-            Expiring {daysRemaining !== null && daysRemaining !== undefined ? `· ${daysRemaining} days` : "soon"}
-          </span>
+          <Clock className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>{expiringLabel}</span>
         </span>
       );
+    }
 
     case "expired":
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 dark:bg-rose-950/40 dark:text-rose-400 dark:border-rose-800",
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold bg-expired-bg text-expired",
             className
           )}
         >
-          <AlertTriangle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+          <AlertTriangle className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Expired</span>
         </span>
       );
@@ -58,11 +67,11 @@ export function WarrantyBadge({ status, daysRemaining, className }: WarrantyBadg
       return (
         <span
           className={cn(
-            "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700",
+            "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-pill text-xs font-semibold bg-surface-sunken text-muted border border-border",
             className
           )}
         >
-          <HelpCircle className="w-3.5 h-3.5 text-slate-500" />
+          <HelpCircle className="w-5 h-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>Unknown</span>
         </span>
       );

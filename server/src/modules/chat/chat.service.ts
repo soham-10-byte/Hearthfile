@@ -9,7 +9,7 @@ import { Usage } from "../../ai/gateway/types.js";
 function conversationToDTO(doc: IConversation): ConversationDTO {
   return {
     id: doc._id.toString(),
-    applianceId: doc.applianceId.toString(),
+    applianceId: doc.applianceId ? doc.applianceId.toString() : null,
     title: doc.title,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -30,13 +30,14 @@ function messageToDTO(doc: IMessage): MessageDTO {
 
 export async function getOrCreateConversation(
   userId: string,
-  applianceId: string,
+  applianceId?: string,
   conversationId?: string,
   initialTitle?: string
 ): Promise<IConversation> {
   if (conversationId) {
     const existing = await scoped(ConversationModel, userId).findById(conversationId);
-    if (existing.applianceId.toString() !== applianceId) {
+    const existingAppId = existing.applianceId ? existing.applianceId.toString() : undefined;
+    if (existingAppId !== applianceId) {
       throw AppError.notFound("Conversation not found for this appliance");
     }
     return existing;
@@ -46,16 +47,20 @@ export async function getOrCreateConversation(
   const title = initialTitle ? initialTitle.slice(0, 40) : "New Conversation";
   const conversation = await ConversationModel.create({
     userId: new Types.ObjectId(userId),
-    applianceId: new Types.ObjectId(applianceId),
+    applianceId: applianceId ? new Types.ObjectId(applianceId) : null,
     title,
   });
 
   return conversation;
 }
 
-export async function listConversations(userId: string, applianceId: string): Promise<ConversationDTO[]> {
+export async function listConversations(userId: string, applianceId?: string): Promise<ConversationDTO[]> {
+  const filter = applianceId
+    ? { applianceId: new Types.ObjectId(applianceId) }
+    : { applianceId: null };
+
   const docs = await scoped(ConversationModel, userId)
-    .find({ applianceId: new Types.ObjectId(applianceId) })
+    .find(filter)
     .sort({ updatedAt: -1 })
     .lean();
 

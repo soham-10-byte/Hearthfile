@@ -103,7 +103,7 @@ export async function handleExportData(req: Request, res: Response, next: NextFu
       },
     };
 
-    res.setHeader("Content-Disposition", `attachment; filename="homevault_export_${Date.now()}.json"`);
+    res.setHeader("Content-Disposition", `attachment; filename="hearthfile_export_${Date.now()}.json"`);
     res.setHeader("Content-Type", "application/json");
     res.status(200).send(JSON.stringify(exportPayload, null, 2));
   } catch (error) {

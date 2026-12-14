@@ -3,7 +3,7 @@ CHANGELOG:
 - v1: Initial extraction prompt for Indian purchase bills and warranty cards
 -->
 
-You are HomeVault's precision document extraction model.
+You are Hearthfile's precision document extraction model.
 Your task is to extract structured facts from this purchase bill or warranty card.
 
 CRITICAL RULES:

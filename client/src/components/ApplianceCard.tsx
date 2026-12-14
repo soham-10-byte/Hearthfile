@@ -7,13 +7,15 @@ import {
   Smartphone,
   Droplet,
   Coffee,
-  Sparkles,
+  Waves,
   HelpCircle,
   Calendar,
   ChevronRight,
 } from "lucide-react";
 import { ApplianceDTO, ApplianceCategory } from "@homevault/shared";
 import { WarrantyBadge } from "./WarrantyBadge";
+import { CoverageLine } from "./CoverageLine";
+import { formatHearthDate } from "../lib/format";
 
 interface ApplianceCardProps {
   appliance: ApplianceDTO;
@@ -22,46 +24,48 @@ interface ApplianceCardProps {
 export function getCategoryIcon(category?: ApplianceCategory | null) {
   switch (category) {
     case "washing_machine":
-      return <Sparkles className="w-5 h-5 text-teal-600" />;
+      return <Waves className="w-5 h-5 text-primary" strokeWidth={1.75} aria-hidden="true" />;
     case "ac":
-      return <Wind className="w-5 h-5 text-sky-600" />;
+      return <Wind className="w-5 h-5 text-primary" strokeWidth={1.75} aria-hidden="true" />;
     case "refrigerator":
-      return <Droplet className="w-5 h-5 text-blue-600" />;
+    case "water_purifier":
+      return <Droplet className="w-5 h-5 text-primary" strokeWidth={1.75} aria-hidden="true" />;
     case "tv":
-      return <Tv className="w-5 h-5 text-indigo-600" />;
+      return <Tv className="w-5 h-5 text-primary" strokeWidth={1.75} aria-hidden="true" />;
     case "geyser":
-      return <Flame className="w-5 h-5 text-orange-600" />;
+    case "chimney":
+      return <Flame className="w-5 h-5 text-primary" strokeWidth={1.75} aria-hidden="true" />;
     case "laptop":
-      return <Laptop className="w-5 h-5 text-purple-600" />;
+      return <Laptop className="w-5 h-5 text-primary" strokeWidth={1.75} aria-hidden="true" />;
     case "phone":
-      return <Smartphone className="w-5 h-5 text-pink-600" />;
+      return <Smartphone className="w-5 h-5 text-primary" strokeWidth={1.75} aria-hidden="true" />;
     case "mixer_grinder":
     case "microwave":
-      return <Coffee className="w-5 h-5 text-amber-600" />;
+      return <Coffee className="w-5 h-5 text-primary" strokeWidth={1.75} aria-hidden="true" />;
     default:
-      return <HelpCircle className="w-5 h-5 text-slate-500" />;
+      return <HelpCircle className="w-5 h-5 text-muted" strokeWidth={1.75} aria-hidden="true" />;
   }
 }
 
 export function ApplianceCard({ appliance }: ApplianceCardProps) {
-  const percentElapsed = appliance.percentElapsed ?? 0;
+  const purchaseDateLabel = formatHearthDate(appliance.purchase.date);
 
   return (
     <Link
       to={`/appliances/${appliance.id}`}
-      className="group block bg-surface rounded-xl border border-border p-5 hover:border-primary/50 hover:shadow-md transition-all duration-150 relative"
+      className="group block bg-surface rounded-card border border-border p-4 sm:p-6 hover:border-border-strong transition-colors duration-150"
     >
-      <div className="flex items-start justify-between gap-3 mb-3">
+      <div className="flex items-start justify-between gap-3 mb-4">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-lg bg-bg flex items-center justify-center shrink-0 border border-border/80">
+          <div className="w-11 h-11 rounded-control bg-surface-sunken border border-border flex items-center justify-center shrink-0">
             {getCategoryIcon(appliance.category)}
           </div>
           <div className="min-w-0">
-            <h3 className="font-semibold text-text text-base truncate group-hover:text-primary transition-colors">
+            <h3 className="font-bold text-text text-lg leading-snug truncate group-hover:text-primary transition-colors duration-150">
               {appliance.name}
             </h3>
             {(appliance.brand || appliance.model) && (
-              <p className="text-xs text-muted truncate">
+              <p className="text-sm text-muted truncate mt-0.5">
                 {[appliance.brand, appliance.model].filter(Boolean).join(" · ")}
               </p>
             )}
@@ -76,36 +80,33 @@ export function ApplianceCard({ appliance }: ApplianceCardProps) {
         </div>
       </div>
 
-      {/* Warranty Progress bar if dates exist */}
-      {appliance.warranty.endDate && (
-        <div className="my-3">
-          <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-            <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                appliance.warrantyStatus === "expired"
-                  ? "bg-rose-500"
-                  : appliance.warrantyStatus === "expiring_soon"
-                  ? "bg-amber-500"
-                  : "bg-emerald-500"
-              }`}
-              style={{ width: `${percentElapsed}%` }}
-            />
-          </div>
-        </div>
-      )}
+      {/* Coverage line (preserving timeline & missing-date prompt) */}
+      <div className="my-4">
+        <CoverageLine
+          status={appliance.warrantyStatus}
+          daysRemaining={appliance.daysRemaining}
+          percentElapsed={appliance.percentElapsed}
+          endDate={appliance.warranty.endDate}
+          startDate={appliance.warranty.startDate || appliance.purchase.date}
+        />
+      </div>
 
       {/* Card footer details */}
-      <div className="flex items-center justify-between pt-2 border-t border-border/60 text-xs text-muted">
-        <div className="flex items-center gap-1.5">
-          <Calendar className="w-3.5 h-3.5 text-muted/80" />
-          <span>
-            {appliance.purchase.date ? `Purchased ${appliance.purchase.date}` : "No purchase date"}
+      <div className="flex items-center justify-between gap-2 pt-3 border-t border-border text-sm text-muted">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <Calendar className="w-5 h-5 text-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span className="truncate tabular-nums">
+            {purchaseDateLabel ? `Purchased ${purchaseDateLabel}` : "No purchase date"}
           </span>
         </div>
 
-        <div className="flex items-center gap-1 text-primary group-hover:translate-x-0.5 transition-transform font-medium">
-          <span>Details</span>
-          <ChevronRight className="w-3.5 h-3.5" />
+        <div className="flex items-center gap-1 text-primary font-semibold shrink-0">
+          <span>Open</span>
+          <ChevronRight
+            className="w-5 h-5 group-hover:translate-x-0.5 transition-transform duration-150"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
         </div>
       </div>
     </Link>

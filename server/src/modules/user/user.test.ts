@@ -81,7 +81,7 @@ describe("Phase 7: User Settings, Data Export & Account Deletion (US-16, NFR-4)"
 
     expect(exportRes.status).toBe(200);
     expect(exportRes.headers["content-type"]).toContain("application/json");
-    expect(exportRes.headers["content-disposition"]).toContain("homevault_export_");
+    expect(exportRes.headers["content-disposition"]).toContain("hearthfile_export_");
 
     expect(exportRes.body.exportedAt).toBeDefined();
     expect(exportRes.body.user.email).toBe("privacy_user@example.com");

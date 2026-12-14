@@ -13,7 +13,7 @@ async function startServer() {
     }
 
     const server = app.listen(env.PORT, () => {
-      logger.info({ port: env.PORT, env: env.NODE_ENV }, "HomeVault API server listening");
+      logger.info({ port: env.PORT, env: env.NODE_ENV }, "Hearthfile API server listening");
       startReminderScheduler();
     });
 

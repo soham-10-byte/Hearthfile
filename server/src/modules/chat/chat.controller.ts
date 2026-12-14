@@ -12,7 +12,6 @@ import {
 } from "./chat.service.js";
 import { runAgentLoop } from "../../ai/agent/loop.js";
 import { checkDailyTokenBudget } from "../../ai/gateway/budget.js";
-import { AppError } from "../../lib/errors.js";
 import { logger } from "../../lib/logger.js";
 import { ChatMessage } from "../../ai/gateway/types.js";
 
@@ -27,8 +26,10 @@ export async function handleStreamChat(req: Request, res: Response, next: NextFu
   try {
     const input = SendChatMessageSchema.parse(req.body);
 
-    // 1. Validate tenant access to appliance (Rule C1 & C2) & daily AI budget (Rule E11)
-    await getApplianceById(userId, input.applianceId);
+    // 1. Validate tenant access to appliance if scoped (Rule C1 & C2) & daily AI budget (Rule E11)
+    if (input.applianceId) {
+      await getApplianceById(userId, input.applianceId);
+    }
     await checkDailyTokenBudget(userId);
 
     // 2. Get or create conversation
@@ -139,13 +140,13 @@ export async function handleStreamChat(req: Request, res: Response, next: NextFu
 
 export async function handleListConversations(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
-    const applianceId = req.query.applianceId as string;
-    if (!applianceId) {
-      throw AppError.validation("applianceId is required");
-    }
+    const rawApplianceId = req.query.applianceId as string | undefined;
+    const applianceId = rawApplianceId && rawApplianceId !== "general" ? rawApplianceId : undefined;
 
-    // Verify tenant access
-    await getApplianceById(req.user!.userId, applianceId);
+    if (applianceId) {
+      // Verify tenant access
+      await getApplianceById(req.user!.userId, applianceId);
+    }
 
     const conversations = await listConversations(req.user!.userId, applianceId);
     res.status(200).json({ conversations });

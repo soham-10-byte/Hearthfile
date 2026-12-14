@@ -4,7 +4,9 @@ import path from "node:path";
 
 export default defineConfig(({ mode }) => {
   const rootEnv = loadEnv(mode, path.resolve(__dirname, ".."), "");
-  const clerkPublishableKey = rootEnv.VITE_CLERK_PUBLISHABLE_KEY || rootEnv.CLERK_PUBLISHABLE_KEY || "";
+  const clerkPublishableKey = process.env.E2E_DISABLE_CLERK === "1" ? "" : (rootEnv.VITE_CLERK_PUBLISHABLE_KEY || rootEnv.CLERK_PUBLISHABLE_KEY || "");
+  const devPort = Number(process.env.VITE_PORT) || 5173;
+  const apiTarget = process.env.VITE_API_TARGET || "http://localhost:4000";
 
   return {
     envDir: "..",
@@ -18,10 +20,10 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: 5173,
+      port: devPort,
       proxy: {
         "/api": {
-          target: "http://localhost:4000",
+          target: apiTarget,
           changeOrigin: true,
         },
       },

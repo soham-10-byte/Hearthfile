@@ -57,7 +57,7 @@ export class MockGateway implements LLMGateway {
       throw this.fixtures.shouldFailWith;
     }
 
-    const text = this.fixtures.generateTextResponse ?? "Mocked response from HomeVault Assistant.";
+    const text = this.fixtures.generateTextResponse ?? "Mocked response from Ask Hearthfile.";
     const usage: Usage = { inputTokens: 50, outputTokens: 25, costUsd: 0.00001, latencyMs: 15 };
 
     await recordLlmLog({
